@@ -1,0 +1,380 @@
+.main {
+  padding-top: 0 !important;
+}
+.hero {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+}
+.hero p {
+  margin: 0 0 8px;
+  font: italic 18px var(--font-display);
+}
+.hero h1 {
+  margin: 0;
+  font: 400 clamp(48px, 6vw, 78px) / 0.95 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.hero h1 i {
+  font-weight: 400;
+}
+.hero span {
+  display: block;
+  margin-top: 18px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.hero button,
+.dayHead button {
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  background: var(--color-brand-dark);
+  color: white;
+  font-size: 12px;
+}
+.heroActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.heroActions .secondaryButton {
+  border: 1px solid var(--color-brand-dark);
+  background: white;
+  color: var(--color-brand-dark);
+}
+.programmeStatus,
+.activityStatus {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 10px !important;
+}
+.hero .programmeStatus {
+  height: 46px;
+  margin-top: 0 !important;
+  padding: 0 14px;
+  border: 1px solid var(--color-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  text-align: center;
+  color: var(--color-brand-dark);
+}
+.published {
+  background: var(--color-brand-primary);
+}
+.completed {
+  background: var(--color-brand-primary);
+  color: var(--color-brand-dark);
+}
+.programmeError {
+  margin-top: 16px;
+  padding: 14px 18px;
+  background: #fff1ef;
+  color: var(--color-error);
+  font-size: 12px;
+}
+.dayHead small,
+.activityName small,
+.capacity small {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+}
+.schedule {
+  padding-top: 0px;
+}
+.day {
+  border-top: 1px solid var(--color-line);
+  padding: 26px 0 38px;
+}
+.dayHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.dayHead h2 {
+  margin: 8px 0 4px;
+  font: 400 30px var(--font-display);
+}
+.dayHead p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.activities {
+  margin-top: 22px;
+  border-bottom: 1px solid var(--color-line);
+}
+.activity {
+  min-height: 104px;
+  display: grid;
+  grid-template-columns: 120px minmax(240px, 1fr) 100px minmax(250px, auto);
+  gap: 24px;
+  align-items: center;
+  padding: 18px 22px;
+  border-top: 1px solid var(--color-line);
+}
+.activity:nth-child(odd) {
+  background: var(--color-brand-primary);
+}
+.tournamentActivity {
+  position: relative;
+  border-left: 4px solid var(--color-brand-dark);
+  background:
+    linear-gradient(90deg, rgb(215 190 105 / 18%), transparent 42%),
+    white !important;
+}
+.tournamentActivity::before {
+  content: "BRACKET";
+  position: absolute;
+  top: 0;
+  right: 16px;
+  padding: 5px 9px;
+  background: var(--color-brand-dark);
+  color: white;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+.time {
+  display: grid;
+}
+.time strong {
+  font: 26px var(--font-display);
+}
+.time span,
+.capacity span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.activityName h3 {
+  margin: 5px 0;
+  font: 400 22px var(--font-display);
+}
+.activityName p {
+  margin: 0;
+  font-size: 12px;
+}
+.activityStatus {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--color-muted);
+}
+.capacity {
+  display: grid;
+  text-align: center;
+}
+.capacity strong {
+  margin: 4px 0 1px;
+  font: 24px var(--font-display);
+}
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.rowActions button {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid;
+  background: transparent;
+  font-size: 12px;
+}
+.rowActions button:last-child {
+  color: var(--color-error);
+}
+.empty {
+  margin-top: 22px;
+  min-height: 90px;
+  padding: 0 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.empty button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 12px;
+}
+.backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(28 28 28 / 68%);
+}
+.dialog {
+  width: min(690px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: white;
+  border: 1px solid var(--color-line);
+}
+.dialogHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 106px;
+  padding: 25px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  border-bottom: 1px solid var(--color-line);
+}
+.dialogHead p {
+  margin: 0 0 5px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.dialogHead h2 {
+  margin: 0;
+  font: 34px var(--font-display);
+}
+.dialogHead button {
+  border: 0;
+  background: transparent;
+  font: 28px var(--font-display);
+}
+.dialog form {
+  padding: 30px 32px 34px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.dialog label {
+  display: grid;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dialog label span {
+  justify-self: end;
+  margin-top: -20px;
+  font-size: 10px;
+}
+.dialog label small {
+  color: var(--color-muted);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dialog input[readonly] {
+  background: var(--color-brand-primary);
+  cursor: not-allowed;
+}
+.dialog input,
+.dialog select,
+.dialog textarea {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 0;
+  background: white;
+  color: var(--color-ink);
+  padding: 0 14px;
+  font: 14px var(--font-body);
+  text-transform: none;
+}
+.dialog input,
+.dialog select {
+  height: 48px;
+}
+.dialog textarea {
+  padding-top: 13px;
+  resize: vertical;
+}
+.wide,
+.formError,
+.actions {
+  grid-column: 1 / -1;
+}
+.formError {
+  padding: 12px 14px;
+  background: #fff1ef;
+  color: var(--color-error);
+  font-size: 12px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+}
+.actions button {
+  min-width: 130px;
+  height: 46px;
+  border: 1px solid var(--color-brand-dark);
+  background: white;
+  font-size: 12px;
+}
+.actions button:last-child {
+  background: var(--color-brand-dark);
+  color: white;
+}
+@media (max-width: 760px) {
+  .hero {
+    min-height: 250px;
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .heroActions {
+    justify-content: flex-start;
+  }
+  .activity {
+    grid-template-columns: 90px 1fr;
+  }
+  .capacity,
+  .rowActions {
+    text-align: left;
+    justify-content: flex-start;
+  }
+  .dialog form {
+    grid-template-columns: 1fr;
+    padding: 24px 20px;
+  }
+  .wide,
+  .formError,
+  .actions {
+    grid-column: 1;
+  }
+  .dialogHead {
+    padding: 22px 20px;
+  }
+}
+.pendingChange {
+  flex-basis: 100%;
+  order: -1;
+  text-align: right;
+  color: #775f00;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+}
+
+@media (max-width: 1180px) {
+  .activity {
+    grid-template-columns: 100px minmax(220px, 1fr) 90px minmax(210px, auto);
+    gap: 16px;
+    padding-inline: 18px;
+  }
+}

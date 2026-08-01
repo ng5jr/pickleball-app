@@ -1,0 +1,923 @@
+.app {
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 248px 1fr;
+  background: white;
+  color: var(--color-brand-dark);
+}
+.app > aside {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: var(--color-brand-dark);
+  color: white;
+  display: flex;
+  flex-direction: column;
+}
+.logo {
+  height: 76px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgb(255 255 255 / 18%);
+}
+.logo img {
+  width: 100px;
+}
+.product {
+  padding: 25px 22px 18px;
+}
+.product span {
+  font-size: 9px;
+  letter-spacing: 0.17em;
+  color: rgb(255 255 255 / 62%);
+}
+.product strong {
+  display: block;
+  font: italic 25px var(--font-display);
+  margin-top: 6px;
+}
+.app aside nav {
+  display: grid;
+  padding: 8px 10px;
+  gap: 2px;
+}
+.app aside nav a {
+  min-height: 46px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgb(255 255 255 / 74%);
+  text-decoration: none;
+  font-size: 12px;
+  border-left: 2px solid transparent;
+}
+.app aside nav svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+}
+.app aside nav a:hover,
+.app aside nav .active {
+  color: white;
+  background: rgb(255 255 255 / 8%);
+  border-color: var(--color-brand-primary);
+}
+.user {
+  position: relative;
+  margin-top: auto;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-top: 1px solid rgb(255 255 255 / 18%);
+}
+.user > span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-dark);
+  font: 12px var(--font-display);
+}
+.user div {
+  display: grid;
+  gap: 3px;
+}
+.user b {
+  font-size: 10px;
+}
+.user small {
+  font-size: 9px;
+  color: rgb(255 255 255 / 58%);
+}
+.workspace {
+  min-width: 0;
+  min-height: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+.workspace > header {
+  height: var(--header-height);
+  padding: 0 clamp(24px, 4vw, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-line);
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 248px;
+  z-index: 5;
+  background: var(--color-brand-light);
+}
+.workspace > header a {
+  color: inherit;
+  text-decoration: none;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.workspace > header div {
+  display: grid;
+  text-align: right;
+}
+.workspace > header small {
+  font-size: 8px;
+  letter-spacing: 0.13em;
+}
+.workspace > header b {
+  font: 16px var(--font-display);
+}
+.workspace > main {
+  position: fixed;
+  top: var(--header-height);
+  right: 0;
+  bottom: 0;
+  left: 248px;
+  width: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-width: none;
+  margin: 0;
+  padding: 0 clamp(24px, 4vw, 56px) 72px;
+}
+.hero {
+  min-height: 0;
+  padding: 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-line);
+}
+.hero p {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.hero h1 {
+  font: 400 clamp(32px, 3.6vw, 52px) / 0.96 var(--font-display);
+  letter-spacing: -0.035em;
+  margin: 8px 0;
+}
+.hero h1 i {
+  font-weight: 400;
+}
+.hero dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+.hero dl div {
+  min-width: 150px;
+  padding: 8px 20px;
+  border-left: 1px solid var(--color-line);
+}
+.hero dt {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+.hero dd {
+  font: 15px var(--font-display);
+  margin: 6px 0 0;
+}
+.hero dd small {
+  display: block;
+  font: 11px var(--font-body);
+  margin-top: 5px;
+}
+.voyageActions {
+  display: grid;
+  gap: 8px;
+  margin-left: 20px;
+}
+.voyageActions button {
+  min-width: 112px;
+  height: 34px;
+  border: 1px solid var(--color-brand-dark);
+  background: white;
+  font-size: 9px;
+}
+.voyageActions button:last-child {
+  color: var(--color-error);
+  border-color: currentColor;
+}
+.progress {
+  min-height: 90px;
+  display: grid;
+  grid-template-columns: 190px 1fr auto;
+  gap: 24px;
+  align-items: center;
+  background: var(--color-brand-primary);
+  padding: 18px 24px;
+}
+.progress > div:first-child {
+  display: grid;
+  gap: 7px;
+}
+.progress span {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+.progress strong {
+  font-size: 11px;
+}
+.progressBar {
+  height: 2px;
+  background: rgb(28 28 28 / 18%);
+}
+.progressBar i {
+  display: block;
+  height: 100%;
+  background: var(--color-brand-dark);
+}
+.progress button,
+.programmeLink {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-brand-dark);
+  background: var(--color-brand-dark);
+  color: white;
+  font-size: 10px;
+}
+.programmeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.progress button:disabled {
+  background: transparent;
+  color: rgb(28 28 28 / 55%);
+  border-color: rgb(28 28 28 / 25%);
+}
+.progress button > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.schedulerBar {
+  min-height: 62px;
+  padding: 12px 18px;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto auto;
+  gap: 24px;
+  align-items: center;
+  background: var(--color-brand-primary);
+  border-bottom: 1px solid var(--color-line);
+}
+.schedulerBar > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+.schedulerBar > div:first-child span {
+  font-size: 8px;
+  letter-spacing: 0.15em;
+}
+.schedulerBar strong {
+  font-size: 11px;
+}
+.schedulerBar > button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-brand-dark);
+  background: var(--color-brand-dark);
+  color: white;
+  font-size: 10px;
+}
+.schedulerBar > button:disabled {
+  opacity: 0.45;
+}
+.schedulerLegend {
+  display: flex;
+  gap: 15px;
+  font-size: 9px;
+}
+.schedulerLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.schedulerLegend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.draftDot {
+  background: #a89059;
+}
+.publishedDot {
+  background: #54705b;
+}
+.programmeError {
+  padding: 11px 16px;
+  background: rgb(154 64 57 / 10%);
+  color: var(--color-error);
+  font-size: 11px;
+}
+.itinerary {
+  padding-top: 22px;
+}
+.sectionHead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+.sectionHead p {
+  font: italic 17px var(--font-display);
+  margin: 0 0 4px;
+}
+.sectionHead h2 {
+  font: 400 28px var(--font-display);
+  margin: 0;
+}
+.sectionHead button,
+.empty button {
+  height: 36px;
+  padding: 0 17px;
+  background: var(--color-brand-dark);
+  color: white;
+  border: 0;
+  font-size: 10px;
+}
+.labels,
+.itinerary article {
+  display: grid;
+  grid-template-columns:
+    125px minmax(220px, 1.2fr) minmax(250px, 1fr) minmax(130px, 0.6fr)
+    120px;
+  gap: 22px;
+  align-items: center;
+}
+.labels {
+  height: 42px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+.itinerary article {
+  min-height: 72px;
+  padding: 11px 18px 11px 10px;
+  border-bottom: 1px solid var(--color-line);
+}
+.itinerary article.sea {
+  background: var(--color-brand-primary);
+}
+.itinerary article > div:first-child {
+  display: grid;
+}
+.itinerary article > div:first-child strong {
+  font: 22px var(--font-display);
+}
+.itinerary article > div:first-child span {
+  font-size: 9px;
+}
+
+.arrow {
+  font-size: 20px !important;
+}
+
+.itinerary article small {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+.itinerary article h3 {
+  font: 400 17px var(--font-display);
+  margin: 3px 0;
+}
+.itinerary article > div:nth-child(3) {
+  display: flex;
+  gap: 18px;
+  font-size: 10px;
+}
+.itinerary article code {
+  font: 10px var(--font-body);
+}
+.dayActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.dayActions button {
+  border: 0;
+  background: transparent;
+  font-size: 9px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dayGroup {
+  border-bottom: 1px solid var(--color-line);
+}
+.dayGroup > article {
+  border-bottom: 0;
+}
+.dayIndex {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+}
+.dayIndex > div {
+  display: grid;
+}
+.expandDay {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  flex: 0 0 20px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.expandDay span {
+  display: block;
+  color: var(--color-brand-dark);
+  font: 700 32px/0.7 var(--font-display);
+  transition: transform 160ms ease;
+}
+/* .expandDay:hover span {
+  transform: scale(1.15);
+} */
+.expandDay[aria-expanded="true"]:hover span {
+  transform: rotate(90deg) scale(1.15);
+}
+.expandDay[aria-expanded="true"] span {
+  transform: rotate(90deg);
+}
+.activityPanel {
+  padding: 0 18px 16px 52px;
+  background: #f8f7f3;
+  border-top: 1px solid var(--color-line);
+}
+.activityPanelHead {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.activityPanelHead > div {
+  display: grid;
+  gap: 3px;
+}
+.activityPanelHead small {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+.activityPanelHead b {
+  font-size: 10px;
+}
+.activityPanelHead > button,
+.noActivities button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-brand-dark);
+  background: white;
+  font-size: 9px;
+}
+.activityList {
+  border: 1px solid var(--color-line);
+  background: white;
+}
+.activityRow {
+  min-height: 66px;
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: 105px minmax(230px, 1fr) 110px 210px;
+  gap: 16px;
+  align-items: center;
+  border-bottom: 1px solid var(--color-line);
+}
+.activityRow:last-child {
+  border-bottom: 0;
+}
+.activityTime {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.activityTime b {
+  font: 18px var(--font-display);
+}
+.activityTime span {
+  color: var(--color-muted);
+  font-size: 9px;
+}
+.activityIdentity {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.activityIdentity small {
+  font-size: 7px;
+  letter-spacing: 0.13em;
+  color: var(--color-muted);
+}
+.activityIdentity strong {
+  font: 15px var(--font-display);
+}
+.activityIdentity span {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activityState {
+  justify-self: start;
+  padding: 5px 7px;
+  background: #ece9df;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.activityState.published,
+.activityState.in_progress,
+.activityState.completed {
+  background: #e2ebe4;
+  color: #3d6045;
+}
+.activityState.cancelled {
+  background: #f2e4e2;
+  color: var(--color-error);
+}
+.activityActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+.activityActions button {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  font-size: 9px;
+}
+.activityActions .activityDelete {
+  color: var(--color-error);
+}
+.activityActions a {
+  min-height: 30px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--color-brand-dark);
+  color: white;
+  text-decoration: none;
+  font-size: 9px;
+}
+.noActivities {
+  min-height: 54px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px dashed var(--color-line);
+  color: var(--color-muted);
+  font-size: 10px;
+}
+.dayActions button:first-child {
+  color: var(--color-error);
+}
+.empty {
+  text-align: center;
+  padding: 74px 20px;
+  border-bottom: 1px solid var(--color-line);
+}
+.empty p {
+  font: italic 17px var(--font-display);
+}
+.empty h3 {
+  font: 400 31px var(--font-display);
+  margin: 8px;
+}
+.empty > span {
+  display: block;
+  font-size: 11px;
+  color: var(--color-muted);
+  margin-bottom: 22px;
+}
+.backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  background: rgb(28 28 28 / 48%);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.dialog {
+  width: min(650px, 100%);
+  background: white;
+  box-shadow: var(--shadow-overlay);
+}
+.dialogHead {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  padding: 28px 32px;
+  border-bottom: 1px solid var(--color-line);
+}
+.dialogHead p {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  margin: 0 0 7px;
+}
+.dialogHead h2 {
+  font: 400 38px var(--font-display);
+  margin: 0;
+}
+.dialogHead button {
+  border: 0;
+  background: transparent;
+  font: 30px var(--font-display);
+}
+.dialog form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 24px;
+  padding: 30px 32px;
+}
+.dialog label {
+  display: grid;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.dialog input,
+.dialog select {
+  height: 46px;
+  padding: 0 12px;
+  background: white;
+  border: 1px solid var(--color-line);
+  font: 12px var(--font-body);
+}
+.dialog input:focus,
+.dialog select:focus,
+.dialog textarea:focus {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+  border-color: var(--color-brand-dark);
+}
+.dialog textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--color-line);
+  background: white;
+  font: 12px var(--font-body);
+  resize: vertical;
+}
+.dialog input[readonly] {
+  background: var(--color-brand-primary);
+}
+.activityDialog {
+  position: relative;
+  z-index: 1001;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+.dialog fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.dialog legend {
+  font-size: 10px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.dialog fieldset div {
+  display: flex;
+  height: 46px;
+  border: 1px solid var(--color-line);
+}
+.dialog fieldset label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: 0 10px;
+}
+.dialog fieldset input {
+  height: auto;
+}
+.wide,
+.formError,
+.actions,
+.editNote {
+  grid-column: 1/-1;
+}
+.editNote {
+  margin: 0;
+  padding: 12px;
+  background: var(--color-brand-primary);
+  font-size: 10px;
+}
+.dialog label > small {
+  font-size: 9px;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.formError {
+  padding: 12px;
+  background: rgb(154 64 57 / 10%);
+  color: var(--color-error);
+  font-size: 11px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+}
+.actions button {
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--color-brand-dark);
+  background: white;
+  font-size: 11px;
+}
+.actions button:last-child {
+  background: var(--color-brand-dark);
+  color: white;
+}
+.actions button:disabled {
+  opacity: 0.6;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+@media (max-width: 1050px) {
+  .app {
+    grid-template-columns: 76px 1fr;
+  }
+  .workspace > header,
+  .workspace > main {
+    left: 76px;
+  }
+  .logo {
+    padding: 18px 14px;
+  }
+  .logo img {
+    width: 48px;
+    object-fit: cover;
+    object-position: left;
+  }
+  .product {
+    height: 50px;
+    padding: 12px 10px;
+    overflow: hidden;
+  }
+  .product span {
+    display: none;
+  }
+  .product strong {
+    font-size: 17px;
+  }
+  .app aside nav a {
+    font-size: 0;
+    justify-content: center;
+  }
+  .user div {
+    display: none;
+  }
+  .user {
+    justify-content: center;
+  }
+  .hero dl {
+    display: none;
+  }
+  .labels,
+  .itinerary article {
+    grid-template-columns:
+      75px minmax(190px, 1fr) minmax(220px, 1fr)
+      140px 110px;
+  }
+  .activityRow {
+    grid-template-columns: 95px minmax(190px, 1fr) 100px 170px;
+  }
+}
+@media (max-width: 760px) {
+  .app {
+    display: block;
+  }
+  .app > aside {
+    display: none;
+  }
+  .workspace > header {
+    left: 0;
+    padding: 0 18px;
+  }
+  .workspace > main {
+    left: 0;
+    padding: 0 18px 50px;
+  }
+  .hero {
+    min-height: 0;
+    padding: 24px 0;
+  }
+  .progress {
+    grid-template-columns: 1fr auto;
+  }
+  .schedulerBar {
+    grid-template-columns: 1fr auto;
+  }
+  .schedulerLegend {
+    display: none;
+  }
+  .progressBar {
+    display: none;
+  }
+  .itinerary {
+    overflow: auto;
+  }
+  .labels,
+  .itinerary article {
+    min-width: 720px;
+  }
+  .dayGroup {
+    min-width: 720px;
+  }
+  .activityPanel {
+    padding-left: 18px;
+  }
+  .activityRow {
+    min-width: 650px;
+  }
+  .dialog form {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+  .wide,
+  .formError,
+  .actions {
+    grid-column: 1;
+  }
+  .dialogHead {
+    padding: 24px;
+  }
+}
+
+/* Operational typography normalization */
+.workspace > header a,
+.workspace > header small,
+.product span,
+.labels,
+.hero p,
+.hero dt,
+.progress span,
+.itinerary article small {
+  font-size: 11px;
+}
+.user b,
+.user small,
+.hero dd small,
+.progress strong,
+.progress button,
+.itinerary article > div:nth-child(3),
+.itinerary article code,
+.dayActions button,
+.voyageActions button {
+  font-size: 12px;
+}
+.hero h1 {
+  font-size: clamp(32px, 3.6vw, 52px);
+}
+.labels > span:last-child {
+  text-align: center;
+}
+.dayActions {
+  justify-content: center;
+  align-items: center;
+}
+.dialogHead p,
+.dialog label,
+.dialog legend,
+.dialog label > small,
+.editNote,
+.actions button {
+  font-size: 12px;
+}
+.dialog input,
+.dialog select,
+.dialog textarea {
+  font-size: 14px;
+}

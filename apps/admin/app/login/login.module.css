@@ -1,0 +1,143 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  background: var(--color-paper);
+}
+.intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px clamp(36px, 6vw, 90px);
+  background: var(--color-sea);
+  color: white;
+  overflow: hidden;
+}
+.intro:after {
+  content: "";
+  position: absolute;
+  width: 540px;
+  height: 540px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 50%;
+  right: -250px;
+  bottom: -240px;
+  box-shadow:
+    0 0 0 90px rgb(255 255 255 / 2%),
+    0 0 0 180px rgb(255 255 255 / 2%);
+}
+.brand {
+  display: flex;
+  align-items: center;
+}
+.brand img {
+  display: block;
+  width: 210px;
+  height: auto;
+}
+.intro > div:nth-child(2) {
+  position: relative;
+  z-index: 1;
+}
+.intro p,
+.formPanel form > p {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--color-brand-primary);
+}
+.intro h1 {
+  font: 400 clamp(42px, 5vw, 72px) / 0.95 var(--font-display);
+  letter-spacing: -0.04em;
+  margin: 20px 0;
+}
+.intro h1 i {
+  font-weight: 400;
+}
+.intro > div > span,
+.intro > small {
+  font-size: 12px;
+  color: rgb(255 255 255 / 72%);
+}
+.formPanel {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+.formPanel form {
+  width: min(100%, 390px);
+  display: grid;
+}
+.formPanel form > p {
+  color: var(--color-sea);
+  font-weight: 700;
+}
+.formPanel h2 {
+  font: 400 38px var(--font-display);
+  margin: 12px 0;
+}
+.formPanel form > span {
+  font-size: 13px;
+  color: var(--color-muted);
+  margin-bottom: 34px;
+}
+.formPanel label {
+  display: grid;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+.formPanel input {
+  height: 48px;
+  border: 1px solid var(--color-line);
+  background: white;
+  padding: 0 14px;
+  font: 14px var(--font-body);
+}
+.formPanel input:focus {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+  border-color: var(--color-sea);
+}
+.formPanel button {
+  height: 48px;
+  border: 0;
+  background: var(--color-sea);
+  color: white;
+  margin-top: 8px;
+}
+.formPanel button:disabled {
+  opacity: 0.65;
+}
+.formPanel a {
+  text-align: center;
+  color: var(--color-sea);
+  font-size: 11px;
+  margin-top: 20px;
+}
+.error {
+  padding: 11px 13px;
+  background: #f5e5e2;
+  color: var(--color-error);
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    min-height: 280px;
+    padding: 28px;
+  }
+  .intro > small {
+    display: none;
+  }
+  .formPanel {
+    padding: 40px 24px;
+  }
+  .intro h1 {
+    font-size: 44px;
+  }
+}

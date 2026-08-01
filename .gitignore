@@ -1,0 +1,10 @@
+node_modules
+.next
+.turbo
+.env*
+!.env.example
+coverage
+*.log
+*-firebase-adminsdk-*.json
+firebase-service-account*.json
+.DS_Store
