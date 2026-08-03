@@ -3,6 +3,7 @@ import { Mulish } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { GuestLayoutShell } from "../components/GuestFrame";
+import NavigationLoadingOverlay from "@rcyc/design-system/navigation-loading";
 
 const mulish = Mulish({
   subsets: ["latin"],
@@ -60,6 +61,7 @@ export default function RootLayout({
           </Script>
         )}
         <GuestLayoutShell>{children}</GuestLayoutShell>
+        <NavigationLoadingOverlay />
       </body>
     </html>
   );

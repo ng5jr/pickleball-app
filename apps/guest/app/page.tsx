@@ -30,8 +30,9 @@ type LiveItem = {
   id: string;
   href: string;
   title: string;
-  detail: string;
-  time: string;
+  format: string;
+  teamA: string[];
+  teamB: string[];
   location: string;
 };
 
@@ -103,8 +104,9 @@ export default async function GuestHome() {
       id: `live-activity-${event.id}`,
       href: `/activities/${event.id}`,
       title: event.title,
-      detail: "Voyage activity",
-      time: `${event.startTime}–${event.endTime}`,
+      format: "Voyage activity",
+      teamA: [],
+      teamB: [],
       location: event.location,
     }));
   const liveMatches: LiveItem[] = data.liveMatches
@@ -116,8 +118,9 @@ export default async function GuestHome() {
           ? `/tournaments/${match.eventId}`
           : `/activities/${match.eventId}`,
       title: match.eventTitle,
-      detail: `${match.teamA.length > 1 ? "Doubles" : "Singles"} · ${match.stageLabel} · ${match.teamANames.join(" & ")} vs ${match.teamBNames.join(" & ")}`,
-      time: "Playing now",
+      format: `${match.teamA.length > 1 ? "Doubles" : "Singles"} · ${match.stageLabel}`,
+      teamA: match.teamANames,
+      teamB: match.teamBNames,
       location: match.location,
     }));
   const liveNow = [...liveActivities, ...liveMatches];
@@ -246,14 +249,26 @@ export default async function GuestHome() {
           {liveNow.length ? (
             <div className="homeLiveNowList">
               {liveNow.map((item) => (
-                <a className="homeLiveNowRow" href={item.href} key={item.id}>
-                  <div>
-                    <span>Live</span>
-                    <h3>{item.title}</h3>
-                    <p>{item.detail}</p>
+                <a className="homeLiveNowCard" href={item.href} key={item.id}>
+                  <div className="homeLiveNowTop">
+                    <b className="homeLiveNowPill">
+                      <span className="liveDot" aria-hidden="true" />
+                      Live
+                    </b>
+                    <span>{item.format}</span>
                   </div>
-                  <time>{item.time}</time>
-                  <small>{item.location}</small>
+                  <h3>{item.title}</h3>
+                  {item.teamA.length && item.teamB.length ? (
+                    <div className="homeLiveNowMatchup">
+                      <span>{item.teamA.join(" & ")}</span>
+                      <b>vs</b>
+                      <span>{item.teamB.join(" & ")}</span>
+                    </div>
+                  ) : null}
+                  <div className="homeLiveNowFoot">
+                    <small>{item.location}</small>
+                    <ArrowIcon size={14} />
+                  </div>
                 </a>
               ))}
             </div>

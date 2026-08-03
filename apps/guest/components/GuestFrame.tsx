@@ -11,11 +11,19 @@ const icons: Record<string, ReactNode> = {
   programme: (
     <>
       <g className="racket">
-        <ellipse className="racketHead" cx="8.5" cy="7.7" rx="4.6" ry="6.1" transform="rotate(-38 8.5 7.7)" />
-        <path className="racketStrings" d="M4.7 5.5l7.5 5.2M3.8 8.2l6.8 4.7M6.3 2.6l-2.1 8.5M9 2.1l-2.2 10.6M11.4 3.4 9.5 12" />
-        <path className="racketThroat" d="m11.6 12.1 2 2" />
-        <path className="racketHandle" d="m13.5 14 5.1 5.1" />
-        <path className="racketGrip" d="m16.4 16.9 2.7 2.7" />
+        <rect
+          className="racketHead"
+          x="2.6"
+          y="1.6"
+          width="9.6"
+          height="11.6"
+          rx="2.7"
+          transform="rotate(-38 7.4 7.4)"
+        />
+        <circle className="racketHole" cx="7.4" cy="7.4" r="0.9" transform="rotate(-38 7.4 7.4)" />
+        <path className="racketThroat" d="m11.6 12.4 0.8 0.8" />
+        <path className="racketHandle" d="m12.6 13.4 2.6 2.6" />
+        <path className="racketGrip" d="m14.6 15.4 3.6 3.6" />
       </g>
       <path className="ballTrail" d="M17.5 7.1c1.1-.8 2.1-1.1 3-1.1" />
       <circle className="ball" cx="21" cy="5.7" r="1.45" />

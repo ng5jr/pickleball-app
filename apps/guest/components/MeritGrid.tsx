@@ -6,7 +6,7 @@ import type { MeritIconKey } from "@rcyc/domain";
 type MeritIconSpec = { viewBox: string; content: React.ReactNode };
 
 const meritIcons: Record<MeritIconKey, MeritIconSpec> = {
-  paddle: { viewBox: "0 0 24 24", content: <><path d="M14.8 3.8c2.4 2.4 1.7 6.9-1.5 9.2-2.7 2-6.2 1.7-8-.2-1.9-1.9-1.4-5.2.8-7.8 2.4-2.9 6.4-3.6 8.7-1.2Z" /><path d="m7.4 14.1-3.8 5.2 1.8 1.3 4-5.1" /><circle cx="9" cy="7" r=".65" /><circle cx="12" cy="6" r=".65" /><circle cx="11" cy="9.5" r=".65" /><circle cx="19.5" cy="5" r="1.35" /></> },
+  paddle: { viewBox: "0 0 24 24", content: <><rect x="4.6" y="2.6" width="9.6" height="11.6" rx="2.7" transform="rotate(-38 9.4 8.4)" /><circle cx="9.4" cy="8.4" r="0.9" transform="rotate(-38 9.4 8.4)" /><path d="m13.6 13.4 0.8 0.8" /><path d="m14.6 14.4 2.6 2.6" /><path d="m16.6 16.4 3.6 3.6" /></> },
   victory: { viewBox: "0 0 24 24", content: <path d="M7 4h10v4c0 4-2 6-5 6S7 12 7 8V4Zm0 2H4v2c0 3 2 5 5 5m8-7h3v2c0 3-2 5-5 5m-3 1v4m-4 2h8" /> },
   bracket: { viewBox: "0 0 24 24", content: <path d="M4 4h5v4H4zm0 12h5v4H4zm11-6h5v4h-5zM9 6h3v6h3M9 18h3v-6" /> },
   finalist: { viewBox: "0 0 24 24", content: <path d="M12 3 9 9l-6 1 4 4-1 7 6-3 6 3-1-7 4-4-6-1z" /> },
