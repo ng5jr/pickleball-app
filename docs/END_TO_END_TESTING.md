@@ -4,7 +4,7 @@
 
 - Guest app: `http://localhost:3000`
 - Admin app: `http://localhost:3001`
-- Passenger simulator: `http://localhost:3000/test-login`
+- Guest entry: `http://localhost:3000/entry`
 
 Run both applications with `pnpm dev` from the repository root.
 
@@ -13,7 +13,7 @@ Run both applications with `pnpm dev` from the repository root.
 1. In Admin, create a voyage and all playable voyage days.
 2. Add at least one Open Play activity and one Competitive Play activity.
 3. Publish the programme.
-4. Open the passenger simulator in separate private browser sessions. Select the same voyage and different test passengers.
+4. Open `/entry` in separate private browser sessions. Create each passenger using Shore Pax ID, first name, surname and voyage number.
 5. Register passengers. Once capacity is reached, additional guests join the waitlist.
 6. Withdraw one confirmed guest and verify the first waitlisted guest is promoted.
 7. In Admin, open Programme, then open the activity using its arrow.
@@ -25,16 +25,10 @@ Run both applications with `pnpm dev` from the repository root.
 13. Open Play can be started and completed but never changes Rating points.
 14. Complete every activity, then complete the programme. The voyage becomes read-only.
 
-## Test passenger identities
-
-The simulator provides eight fake passengers (`TEST-PAX-001` through `TEST-PAX-008`). It is controlled by `GUEST_SIMULATOR_ENABLED` and must be disabled for real passenger use.
-
 ## Vercel variables
 
 Both applications need `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON`. The JSON value is the complete Firebase service account JSON, stored as a Vercel secret.
 
-Guest additionally needs a long random `GUEST_SESSION_SECRET`. Set `GUEST_SIMULATOR_ENABLED=true` only in the test deployment. Set it to `false` in production.
+Guest additionally needs a long random `GUEST_SESSION_SECRET`.
 
-## Production passenger bridge
-
-The simulator and production WebView use the same `shorePaxId` identity model. Before production launch, the mobile application must provide a signed passenger assertion, and booking number must resolve to the active voyage. Do not trust an unsigned JavaScript passenger object in production.
+The `/entry` route is now the only passenger creation and guest-session entry point.

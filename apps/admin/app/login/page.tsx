@@ -2,6 +2,7 @@
 import { FormEvent, useState } from "react";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { firebaseAuth } from "../../lib/firebase-client";
+import { startNavigation } from "@rcyc/design-system/navigation-loading";
 import styles from "./login.module.css";
 
 export default function LoginPage() {
@@ -27,6 +28,7 @@ export default function LoginPage() {
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Sign-in failed.");
       await signOut(firebaseAuth);
+      startNavigation("Opening administration…");
       window.location.assign("/");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Sign-in failed.");

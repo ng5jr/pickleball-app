@@ -44,6 +44,6 @@ export async function getGuestSession() {
 }
 export async function requireGuestSession() {
   const session = await getGuestSession();
-  if (!session) redirect("/test-login");
+  if (!session) redirect("/entry");
   return session;
 }

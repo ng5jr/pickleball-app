@@ -1,89 +1,130 @@
-import { requireGuestSession } from "../lib/guest-session";
-import { getGuestAppData, type GuestEvent } from "../lib/guest-data";
-import GuestFrame from "../components/GuestFrame";
-import ArrowIcon from "../components/ArrowIcon";
 import { redirect } from "next/navigation";
+import ArrowIcon from "../components/ArrowIcon";
+import GuestFrame from "../components/GuestFrame";
+import { getGuestAppData } from "../lib/guest-data";
+import { requireGuestSession } from "../lib/guest-session";
 
-function shortDate(value: string) {
+function playDate(value: string, style: "short" | "long" = "long") {
+  if (!value) return "Date to be confirmed";
   return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", {
-    weekday: "short",
+    weekday: style === "long" ? "long" : "short",
     day: "numeric",
-    month: "short",
+    month: style === "long" ? "long" : "short",
   });
 }
 
-function ActivityRow({
-  event,
-  live = false,
-}: {
-  event: GuestEvent;
-  live?: boolean;
-}) {
-  const joined = event.registrationStatus === "registered",
-    waitlisted = event.registrationStatus === "waitlisted";
-  return (
-    <a
-      className={`homeActivity${live ? " homeActivityLive" : ""}`}
-      href={`/activities/${event.id}`}
-    >
-      <div className="homeActivityTime">
-        <strong>{event.startTime}</strong>
-        <span>{event.endTime}</span>
-      </div>
-      <div>
-        <span className="homeActivityMeta">
-          {live ? "Live now" : shortDate(event.calendarDate)} · {event.location}
-        </span>
-        <h3>{event.title}</h3>
-        <small>
-          {joined
-            ? "Your place is confirmed"
-            : waitlisted
-              ? `Waitlist · position ${event.waitlistPosition}`
-              : `${Math.max(0, event.capacity - event.registered)} places available`}
-        </small>
-      </div>
-      <ArrowIcon className="homeRowArrow" size={18} />
-    </a>
-  );
-}
+type AgendaItem = {
+  id: string;
+  href: string;
+  kind: "match" | "activity";
+  isTournament: boolean;
+  date: string;
+  time: string;
+  location: string;
+  title: string;
+  detail: string;
+  status: string;
+};
+
+type LiveItem = {
+  id: string;
+  href: string;
+  title: string;
+  detail: string;
+  time: string;
+  location: string;
+};
 
 export default async function GuestHome() {
-  const session = await requireGuestSession(),
-    data = await getGuestAppData(session, { includeMatches: true });
-  if (!data) redirect("/test-login");
-  const firstName = session.name.split(" ")[0],
-    today = new Date().toISOString().slice(0, 10),
-    todayEvents = data.events.filter(
+  const session = await requireGuestSession();
+  const data = await getGuestAppData(session, { includeMatches: true });
+  if (!data) redirect("/entry");
+
+  const firstName = session.name.split(" ")[0];
+  const activities: AgendaItem[] = data.events
+    .filter(
       (event) =>
-        event.calendarDate === today &&
+        event.registrationStatus === "registered" &&
         ["published", "in_progress"].includes(event.status),
-    ),
-    liveEvents = data.events.filter((event) => event.status === "in_progress"),
-    myActivities = data.events
-      .filter(
-        (event) =>
-          ["registered", "waitlisted"].includes(
-            String(event.registrationStatus),
-          ) && ["published", "in_progress"].includes(event.status),
-      )
-      .slice(0, 3),
-    nextMatches = data.matches
-      .filter((match) => ["ready", "pending"].includes(match.status))
-      .slice(0, 3),
-    openPlay = data.events
-      .filter(
-        (event) =>
-          event.activityType === "open_doubles" &&
-          event.status === "published" &&
-          !event.registrationStatus,
-      )
-      .slice(0, 3),
-    eventById = new Map(data.events.map((event) => [event.id, event]));
+    )
+    .map((event) => ({
+      id: `activity-${event.id}`,
+      href: `/activities/${event.id}`,
+      kind: "activity" as const,
+      isTournament: false,
+      date: event.calendarDate,
+      time: event.startTime,
+      location: event.location,
+      title: event.title,
+      detail: "Your place is confirmed",
+      status: event.status,
+    }));
+  const matches: AgendaItem[] = data.matches
+    .filter((match) => ["ready", "pending", "in_progress"].includes(match.status))
+    .map((match) => {
+      const opponents = match.teamA.includes(session.shorePaxId)
+        ? match.teamBNames
+        : match.teamANames;
+      const isTournament = match.competitionFormat === "tournament";
+      const opponentText = `vs ${opponents.join(" & ") || "opponent to be decided"}`;
+      return {
+        id: `match-${match.id}`,
+        href: isTournament
+          ? `/tournaments/${match.eventId}`
+          : `/activities/${match.eventId}`,
+        kind: "match" as const,
+        isTournament,
+        date: match.calendarDate,
+        time: match.startTime,
+        location: match.location,
+        title: match.eventTitle,
+        detail: isTournament
+          ? `${match.stageLabel} · ${opponentText}`
+          : opponentText,
+        status: match.status,
+      };
+    });
+  const agenda = [...activities, ...matches].sort((left, right) => {
+    if (!left.date) return 1;
+    if (!right.date) return -1;
+    return `${left.date}${left.time}`.localeCompare(
+      `${right.date}${right.time}`,
+    );
+  });
+  const next = agenda[0];
+  const liveActivities: LiveItem[] = data.events
+    .filter(
+      (event) =>
+        event.status === "in_progress" &&
+        event.activityType === "open_doubles" &&
+        event.registrationStatus !== "registered",
+    )
+    .map((event) => ({
+      id: `live-activity-${event.id}`,
+      href: `/activities/${event.id}`,
+      title: event.title,
+      detail: "Voyage activity",
+      time: `${event.startTime}–${event.endTime}`,
+      location: event.location,
+    }));
+  const liveMatches: LiveItem[] = data.liveMatches
+    .filter((match) => ![...match.teamA, ...match.teamB].includes(session.shorePaxId))
+    .map((match) => ({
+      id: `live-match-${match.id}`,
+      href:
+        match.competitionFormat === "tournament"
+          ? `/tournaments/${match.eventId}`
+          : `/activities/${match.eventId}`,
+      title: match.eventTitle,
+      detail: `${match.teamA.length > 1 ? "Doubles" : "Singles"} · ${match.stageLabel} · ${match.teamANames.join(" & ")} vs ${match.teamBNames.join(" & ")}`,
+      time: "Playing now",
+      location: match.location,
+    }));
+  const liveNow = [...liveActivities, ...liveMatches];
 
   return (
     <GuestFrame active="home" name={session.name}>
-      <section className="homeWelcome">
+      <section className="homeWelcome homeWelcomeSimple">
         <div>
           <p className="eyebrow">
             {data.yacht.name} · Voyage {data.voyage.number}
@@ -91,136 +132,137 @@ export default async function GuestHome() {
           <h1>
             Hello, <i>{firstName}.</i>
           </h1>
-          <span>Here is your pickleball day at a glance.</span>
+          <span>Your personal pickleball schedule, all in one place.</span>
         </div>
         <a
           className="homeRank"
           href="/stats"
           aria-label="View my competitive profile"
         >
-          <strong>{data.stats.elo}</strong>
-          <span>{data.stats.rank} Rating</span>
+          <strong>{data.stats.durpRatedMatches ? data.stats.durpRating.toFixed(3) : "NR"}</strong>
+          <span>RCYC DURP</span>
         </a>
       </section>
 
-      <section className="homeDashboardSection">
-        <div className="homeSectionHead">
-          <div>
-            <span>Today</span>
-            {/* <p>Today&apos;s programme</p> */}
-          </div>
-          {/* <a href="/programme">
-            Programme <ArrowIcon size={14} />
-          </a> */}
-        </div>
-        {todayEvents.length ? (
-          <div className="homeActivityList">
-            {todayEvents.map((event) => (
-              <ActivityRow
-                event={event}
-                live={event.status === "in_progress"}
-                key={event.id}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="homeDayEmpty">No activities scheduled today.</div>
-        )}
-      </section>
-
-      {liveEvents.length > 0 && (
-        <section className="homeDashboardSection homeLiveSection">
-          <div className="homeSectionHead">
-            <div>
-              <span className="liveDot" aria-hidden="true" />
-              <p>Playing now</p>
-            </div>
-          </div>
-          <div className="homeActivityList">
-            {liveEvents.map((event) => (
-              <ActivityRow event={event} live key={event.id} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="homeDashboardSection">
-        <div className="homeSectionHead">
-          <div>
-            <span>01</span>
-            <p>Coming up for you</p>
-          </div>
-        </div>
-        {myActivities.length ? (
-          <div className="homeActivityList">
-            {myActivities.map((event) => (
-              <ActivityRow event={event} key={event.id} />
-            ))}
-          </div>
-        ) : (
-          <a className="homeEmptyAction" href="/scheduler">
-            <span>No activities reserved yet</span>
-            <strong>Find something to play</strong>
-            <ArrowIcon size={18} />
-          </a>
-        )}
-      </section>
-
-      {nextMatches.length > 0 && (
-        <section className="homeDashboardSection">
-          <div className="homeSectionHead">
-            <div>
-              <span>02</span>
-              <p>My next matches</p>
-            </div>
-            <a href="/matches">
-              All matches <ArrowIcon size={14} />
+      <section className="homePlan">
+        {next ? (
+          <>
+            <header className="homePlanHeader">
+              <div>
+                <span>Your next play</span>
+                {/* <h2>{playDate(next.date)}</h2> */}
+              </div>
+              {next.status === "in_progress" && (
+                <b className="homeLiveBadge">Live now</b>
+              )}
+            </header>
+            <a
+              className={`homeNextPlay homeNextPlay--${next.kind}`}
+              href={next.href}
+            >
+              <div className="homeNextDate">
+                <span>{playDate(next.date, "short").split(" ")[0]}</span>
+                <strong>
+                  {next.date
+                    ? new Date(`${next.date}T00:00:00`).getDate()
+                    : "—"}
+                </strong>
+                <small>
+                  {next.date
+                    ? new Date(`${next.date}T00:00:00`).toLocaleDateString(
+                        "en-GB",
+                        { month: "short" },
+                      )
+                    : "TBC"}
+                </small>
+              </div>
+              <div className="homeNextDetails">
+                <span>
+                  {next.kind === "match"
+                    ? next.isTournament
+                      ? "YOUR TOURNAMENT MATCH"
+                      : "YOUR COMPETITIVE GAME"
+                    : "RESERVED ACTIVITY"}
+                </span>
+                <h3>{next.title}</h3>
+                <p>{next.detail}</p>
+                <strong>
+                  {next.time || "Time to be confirmed"} · {next.location}
+                </strong>
+              </div>
+              <ArrowIcon size={20} />
             </a>
-          </div>
-          <div className="homeMatchList">
-            {nextMatches.map((match) => {
-              const event = eventById.get(match.eventId),
-                myTeam = match.teamA.includes(session.shorePaxId)
-                  ? match.teamANames
-                  : match.teamBNames,
-                opponents = match.teamA.includes(session.shorePaxId)
-                  ? match.teamBNames
-                  : match.teamANames;
-              return (
-                <a href={`/tournaments/${match.eventId}`} key={match.id}>
-                  <div>
-                    <span>
-                      Round {match.round} · Match {match.slot}
-                    </span>
-                    <strong>{myTeam.join(" & ") || "Your team"}</strong>
-                    <small>vs {opponents.join(" & ") || "To be decided"}</small>
-                  </div>
-                  <div>
-                    <b>{event ? shortDate(event.calendarDate) : "Upcoming"}</b>
-                    <span>{event?.startTime ?? "TBC"}</span>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        </section>
-      )}
+          </>
+        ) : (
+          <header className="homeEmptyState">
+            <span>Your next play</span>
+            <h2>Nothing booked</h2>
+            <p>Your next reservation or tournament match will appear here.</p>
+          </header>
+        )}
 
-      {openPlay.length > 0 && (
-        <section className="homeDashboardSection homeOpenPlay">
-          <div className="homeSectionHead">
-            <div>
-              <span>03</span>
-              <p>Open play available</p>
+        {agenda.length > 1 && (
+          <div className="homeAgenda">
+            <div className="homeAgendaTitle">
+              <h2>Later on your voyage</h2>
             </div>
-          </div>
-          <div className="homeActivityList">
-            {openPlay.map((event) => (
-              <ActivityRow event={event} key={event.id} />
+            {agenda.slice(1, 5).map((item) => (
+              <a href={item.href} className="homeAgendaRow" key={item.id}>
+                <time dateTime={`${item.date}T${item.time}`}>
+                  <strong>{playDate(item.date, "short")}</strong>
+                  <span>{item.time || "TBC"}</span>
+                </time>
+                <div>
+                  <small>
+                    {item.kind === "match"
+                      ? item.isTournament
+                        ? "Tournament match"
+                        : "Competitive game"
+                      : "Reserved activity"}
+                  </small>
+                  <h3>{item.title}</h3>
+                  <p>
+                    {item.detail} · {item.location}
+                  </p>
+                </div>
+                <ArrowIcon size={16} />
+              </a>
             ))}
           </div>
+        )}
+
+        {!(next?.status === "in_progress" && liveNow.length === 0) && (
+        <section className="homeLiveNow" aria-labelledby="live-now-title">
+          <header
+            className={`homeLiveNowHeader ${liveNow.length ? "" : "isIdle"}`}
+          >
+            <span className="liveDot" aria-hidden="true" />
+            <div>
+              <span>{liveNow.length ? "Live on court" : "Court status"}</span>
+              <h2 id="live-now-title">What’s playing now</h2>
+            </div>
+          </header>
+
+          {liveNow.length ? (
+            <div className="homeLiveNowList">
+              {liveNow.map((item) => (
+                <a className="homeLiveNowRow" href={item.href} key={item.id}>
+                  <div>
+                    <span>Live</span>
+                    <h3>{item.title}</h3>
+                    <p>{item.detail}</p>
+                  </div>
+                  <time>{item.time}</time>
+                  <small>{item.location}</small>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="homeLiveEmpty">No matches are in progress.</p>
+          )}
         </section>
-      )}
+        )}
+      </section>
     </GuestFrame>
   );
 }

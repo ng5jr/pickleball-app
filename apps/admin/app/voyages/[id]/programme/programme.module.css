@@ -26,8 +26,7 @@
   color: var(--color-muted);
   font-size: 13px;
 }
-.hero button,
-.dayHead button {
+.hero button {
   height: 46px;
   padding: 0 20px;
   border: 0;
@@ -202,19 +201,13 @@
   color: var(--color-muted);
   font-size: 12px;
 }
-.empty button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-size: 12px;
-}
 .backdrop {
   position: fixed;
   z-index: 50;
-  inset: 0;
+  top: var(--header-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -222,7 +215,7 @@
 }
 .dialog {
   width: min(690px, 100%);
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - var(--header-height) - 48px);
   overflow-y: auto;
   background: white;
   border: 1px solid var(--color-line);
@@ -247,11 +240,6 @@
 .dialogHead h2 {
   margin: 0;
   font: 34px var(--font-display);
-}
-.dialogHead button {
-  border: 0;
-  background: transparent;
-  font: 28px var(--font-display);
 }
 .dialog form {
   padding: 30px 32px 34px;

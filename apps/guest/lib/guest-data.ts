@@ -1,5 +1,10 @@
 import "server-only";
-import { rankForElo, type RegistrationStatus } from "@rcyc/domain";
+import {
+  rankForDurp,
+  rcycDurpRating,
+  rcycDurpReliability,
+  type RegistrationStatus,
+} from "@rcyc/domain";
 import { guestDb } from "./firebase-admin";
 import type { GuestSession } from "./guest-session";
 
@@ -7,10 +12,7 @@ export interface GuestEvent {
   id: string;
   voyageDayId: string;
   title: string;
-  activityType:
-    | "competitive_doubles"
-    | "competitive_singles"
-    | "open_doubles";
+  activityType: "competitive_doubles" | "competitive_singles" | "open_doubles";
   competitionFormat: "game" | "tournament";
   calendarDate: string;
   startTime: string;
@@ -20,16 +22,16 @@ export interface GuestEvent {
   description: string;
   capacity: number;
   registered: number;
-  waitlisted: number;
   status: string;
   registrationStatus: RegistrationStatus | null;
-  waitlistPosition: number | null;
 }
 export interface GuestMatch {
   id: string;
   eventId: string;
   eventTitle: string;
+  competitionFormat: "game" | "tournament";
   round: number;
+  stageLabel: string;
   slot: number;
   teamA: string[];
   teamB: string[];
@@ -39,11 +41,30 @@ export interface GuestMatch {
   scoreB: number | null;
   winner: "A" | "B" | null;
   status: string;
+  calendarDate: string;
+  startTime: string;
+  location: string;
+}
+export interface GuestTournamentSession {
+  id: string;
+  tournamentId: string;
+  tournamentName: string;
+  stageLabel: string;
+  activityType: "competitive_singles" | "competitive_doubles";
+  calendarDate: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  status: string;
+  registered: number;
+  capacity: number;
 }
 export interface LeaderboardEntry {
   shorePaxId: string;
   name: string;
-  elo: number;
+  durpRating: number;
+  durpRatedMatches: number;
+  durpReliability: number;
   wins: number;
   losses: number;
   matchesPlayed: number;
@@ -61,17 +82,29 @@ function mapStat(
   data: FirebaseFirestore.DocumentData | undefined,
   fallbackName = "Guest",
 ): LeaderboardEntry {
-  const elo = Number(data?.elo ?? 1000);
+  const durpRating = rcycDurpRating(data),
+    durpRatedMatches = Number(data?.durpRatedMatches ?? data?.matchesPlayed ?? 0),
+    durpReliability = rcycDurpReliability(durpRatedMatches);
   return {
     shorePaxId,
     name: String(data?.name ?? fallbackName),
-    elo,
+    durpRating,
+    durpRatedMatches,
+    durpReliability,
     wins: Number(data?.wins ?? 0),
     losses: Number(data?.losses ?? 0),
     matchesPlayed: Number(data?.matchesPlayed ?? 0),
     tournamentsWon: Number(data?.tournamentsWon ?? 0),
-    rank: rankForElo(elo),
+    rank: rankForDurp(durpRating),
   };
+}
+
+function eliminationStageLabel(round: number, totalRounds: number) {
+  const roundsFromFinal = totalRounds - round;
+  if (roundsFromFinal === 0) return "Final";
+  if (roundsFromFinal === 1) return "Semi-finals";
+  if (roundsFromFinal === 2) return "Quarter-finals";
+  return `Round ${round}`;
 }
 
 export async function getGuestAppData(
@@ -88,8 +121,10 @@ export async function getGuestAppData(
     yachtDoc,
     daySnapshot,
     eventSnapshot,
+    tournamentSnapshot,
     registrationSnapshot,
     ownStatsDoc,
+    liveMatchSnapshot,
   ] = await Promise.all([
     guestDb.collection("yachts").doc(String(voyage.yachtId)).get(),
     guestDb
@@ -101,10 +136,18 @@ export async function getGuestAppData(
       .where("voyageId", "==", session.voyageId)
       .get(),
     guestDb
+      .collection("tournaments")
+      .where("voyageId", "==", session.voyageId)
+      .get(),
+    guestDb
       .collection("registrations")
       .where("shorePaxId", "==", session.shorePaxId)
       .get(),
     guestDb.collection("guestStats").doc(session.shorePaxId).get(),
+    guestDb
+      .collection("matches")
+      .where("voyageId", "==", session.voyageId)
+      .get(),
   ]);
   const registrations = new Map(
     registrationSnapshot.docs.map((doc) => [
@@ -148,15 +191,10 @@ export async function getGuestAppData(
         description: String(data.description ?? ""),
         capacity: Number(data.capacity),
         registered: Number(data.registered ?? 0),
-        waitlisted: Number(data.waitlisted ?? 0),
         status: String(data.status),
         registrationStatus: registration
           ? (registration.status as RegistrationStatus)
           : null,
-        waitlistPosition:
-          registration?.waitlistPosition == null
-            ? null
-            : Number(registration.waitlistPosition),
       };
     })
     .sort((a, b) =>
@@ -170,9 +208,92 @@ export async function getGuestAppData(
         .where("playerIds", "array-contains", session.shorePaxId)
         .get()
     : null;
-  const eventNames = new Map(events.map((event) => [event.id, event.title]));
+  const tournamentSessions: GuestTournamentSession[] = tournamentSnapshot.docs
+    .filter((doc) =>
+      [
+        "published",
+        "registration_closed",
+        "bracket_ready",
+        "in_progress",
+        "completed",
+      ].includes(String(doc.data().status)),
+    )
+    .flatMap((doc) => {
+      const data = doc.data();
+      const activityType: GuestTournamentSession["activityType"] =
+        data.activityType === "competitive_singles"
+          ? "competitive_singles"
+          : "competitive_doubles";
+      return (Array.isArray(data.sessions) ? data.sessions : []).map(
+        (item: Record<string, unknown>) => ({
+          id: `${doc.id}_${String(item.id)}`,
+          tournamentId: doc.id,
+          tournamentName: String(data.name ?? "Voyage tournament"),
+          stageLabel: String(item.label ?? "Tournament session"),
+          activityType,
+          calendarDate: String(item.calendarDate),
+          startTime: String(item.startTime),
+          endTime: String(item.endTime),
+          location: String(item.location ?? "The Bowl Club"),
+          status: String(data.status),
+          registered: Number(data.registered ?? 0),
+          capacity: Number(data.capacity ?? 0),
+        }),
+      );
+    })
+    .sort((left, right) =>
+      `${left.calendarDate}${left.startTime}`.localeCompare(
+        `${right.calendarDate}${right.startTime}`,
+      ),
+    );
+  const tournamentIds = [
+    ...new Set(
+      [...(matchSnapshot?.docs ?? []), ...liveMatchSnapshot.docs.filter((doc) => doc.data().status === "in_progress")]
+        .map((doc) =>
+          doc.data().tournamentId ? String(doc.data().tournamentId) : "",
+        )
+        .filter(Boolean),
+    ),
+  ];
+  const tournamentDocs = tournamentIds.length
+    ? await guestDb.getAll(
+        ...tournamentIds.map((id) => guestDb.collection("tournaments").doc(id)),
+      )
+    : [];
+  const eventNames = new Map([
+    ...events.map((event) => [event.id, event.title] as const),
+    ...tournamentDocs.map(
+      (doc) =>
+        [doc.id, String(doc.data()?.name ?? "Voyage tournament")] as const,
+    ),
+  ]);
+  const bracketRounds = new Map([
+    ...events.map((event) => [event.id, 0] as const),
+    ...eventSnapshot.docs.map(
+      (doc) => [doc.id, Number(doc.data().bracketRounds ?? 0)] as const,
+    ),
+    ...tournamentDocs.map(
+      (doc) => [doc.id, Number(doc.data()?.bracketRounds ?? 0)] as const,
+    ),
+  ]);
+  const eventDetails = new Map(
+    eventSnapshot.docs.map((doc) => {
+      const eventData = doc.data();
+      return [
+        doc.id,
+        {
+          competitionFormat: (eventData.competitionFormat === "game"
+            ? "game"
+            : "tournament") as "game" | "tournament",
+          calendarDate: String(eventData.calendarDate ?? ""),
+          startTime: String(eventData.startTime ?? ""),
+          location: String(eventData.location ?? ""),
+        },
+      ] as const;
+    }),
+  );
   const profileIds = new Set<string>();
-  matchSnapshot?.docs.forEach((doc) => {
+  [...(matchSnapshot?.docs ?? []), ...liveMatchSnapshot.docs.filter((doc) => doc.data().status === "in_progress")].forEach((doc) => {
     doc.data().teamA?.forEach((id: string) => profileIds.add(id));
     doc.data().teamB?.forEach((id: string) => profileIds.add(id));
   });
@@ -180,9 +301,7 @@ export async function getGuestAppData(
   const profileIdList = [...profileIds];
   if (profileIdList.length) {
     const profileDocs = await guestDb.getAll(
-      ...profileIdList.map((id) =>
-        guestDb.collection("guestProfiles").doc(id),
-      ),
+      ...profileIdList.map((id) => guestDb.collection("guestProfiles").doc(id)),
     );
     profileDocs.forEach((profile, index) =>
       profiles.set(
@@ -191,17 +310,25 @@ export async function getGuestAppData(
       ),
     );
   }
-  const matches: GuestMatch[] = (matchSnapshot?.docs ?? [])
-    .map((doc) => {
+  const mapMatch = (doc: FirebaseFirestore.QueryDocumentSnapshot): GuestMatch => {
       const data = doc.data();
       const teamA = Array.isArray(data.teamA) ? data.teamA.map(String) : [],
         teamB = Array.isArray(data.teamB) ? data.teamB.map(String) : [];
+      const parentId = String(data.tournamentId ?? data.eventId);
+      const round = Number(data.round);
+      const details = eventDetails.get(parentId);
+      const competitionFormat: "game" | "tournament" =
+        data.tournamentId ? "tournament" : (details?.competitionFormat ?? "tournament");
       return {
         id: doc.id,
-        eventId: String(data.eventId),
-        eventTitle:
-          eventNames.get(String(data.eventId)) ?? "Competitive Play - Doubles",
-        round: Number(data.round),
+        eventId: parentId,
+        eventTitle: eventNames.get(parentId) ?? "Competitive Play - Doubles",
+        competitionFormat,
+        round,
+        stageLabel:
+          competitionFormat === "game"
+            ? "Competitive game"
+            : eliminationStageLabel(round, bracketRounds.get(parentId) ?? 0),
         slot: Number(data.slot),
         teamA,
         teamB,
@@ -211,19 +338,32 @@ export async function getGuestAppData(
         scoreB: data.scoreB == null ? null : Number(data.scoreB),
         winner: data.winner === "A" || data.winner === "B" ? data.winner : null,
         status: String(data.status),
+        calendarDate: String(data.calendarDate ?? details?.calendarDate ?? ""),
+        startTime: String(
+          data.scheduledStartTime ?? data.startTime ?? details?.startTime ?? "",
+        ),
+        location: String(data.location ?? details?.location ?? "The Bowl Club"),
       };
-    })
-    .sort((a, b) => a.round - b.round || a.slot - b.slot);
+    };
+  const sortMatches = (a: GuestMatch, b: GuestMatch) =>
+    `${a.calendarDate}${a.startTime}`.localeCompare(
+      `${b.calendarDate}${b.startTime}`,
+    ) || a.round - b.round || a.slot - b.slot;
+  const matches: GuestMatch[] = (matchSnapshot?.docs ?? [])
+    .map(mapMatch)
+    .sort(
+      sortMatches,
+    );
+  const liveMatches = liveMatchSnapshot.docs
+    .filter((doc) => doc.data().status === "in_progress")
+    .map(mapMatch)
+    .sort(sortMatches);
   const leaderboard: LeaderboardEntry[] = options.includeLeaderboard
     ? (await guestDb.collection("guestStats").get()).docs
         .map((doc) => mapStat(doc.id, doc.data()))
-        .sort((a, b) => b.elo - a.elo)
+        .sort((a, b) => b.durpRating - a.durpRating)
     : [];
-  const stats = mapStat(
-    session.shorePaxId,
-    ownStatsDoc.data(),
-    session.name,
-  );
+  const stats = mapStat(session.shorePaxId, ownStatsDoc.data(), session.name);
   return {
     session,
     yacht: {
@@ -248,7 +388,9 @@ export async function getGuestAppData(
       }))
       .sort((a, b) => a.calendarDate.localeCompare(b.calendarDate)),
     events,
+    tournamentSessions,
     matches,
+    liveMatches,
     leaderboard,
     stats,
   };

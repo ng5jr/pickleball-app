@@ -1,8 +1,9 @@
 import AdminSectionShell from "../components/AdminSectionShell";
 import { adminDb } from "../lib/firebase-admin";
 import { requireAdminSession } from "../lib/session";
-import { listProgrammeOverview, listVoyages, listYachts } from "../lib/voyages";
+import { listDashboardFleet } from "../lib/voyages";
 import styles from "./dashboard.module.css";
+import ArrowIcon from "../components/ArrowIcon";
 
 const displayDate = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
@@ -12,19 +13,65 @@ const displayDate = (date: string) =>
   });
 
 export default async function HomePage() {
-  const session = await requireAdminSession(),
-    [yachts, registrationSnapshot] = await Promise.all([
-      listYachts(session),
+  const session = await requireAdminSession();
+  const today = new Date().toISOString().slice(0, 10);
+  const [fleet, registrationSnapshot, activitySnapshot] = await Promise.all([
+      listDashboardFleet(session, today),
       session.yachtIds.length
         ? adminDb
             .collection("registrations")
             .where("yachtId", "in", session.yachtIds)
             .get()
         : null,
-    ]),
-    voyages = await listVoyages(session, yachts),
-    activities = await listProgrammeOverview(session, yachts, voyages),
-    today = new Date().toISOString().slice(0, 10),
+      session.yachtIds.length
+        ? adminDb
+            .collection("events")
+            .where("yachtId", "in", session.yachtIds)
+            .get()
+        : null,
+    ]);
+  const { yachts, voyages, voyageCounts } = fleet,
+    yachtNames = new Map(yachts.map((yacht) => [yacht.id, yacht.name])),
+    voyageDetails = new Map(voyages.map((voyage) => [voyage.id, voyage])),
+    activities = (activitySnapshot?.docs ?? []).flatMap((doc) => {
+      const source = doc.data(),
+        data = source.hasPendingChanges
+          ? { ...source, ...(source.pendingChanges ?? {}) }
+          : source,
+        voyage = voyageDetails.get(String(data.voyageId));
+      if (!voyage) return [];
+      const activityType =
+        data.activityType === "competitive_singles"
+          ? "competitive_singles"
+          : data.activityType === "competitive_doubles"
+            ? "competitive_doubles"
+            : "open_doubles";
+      return [{
+        id: doc.id,
+        voyageId: voyage.id,
+        voyageDayId: String(data.voyageDayId),
+        voyageName: voyage.name,
+        voyageNumber: voyage.voyageNumber,
+        yachtId: voyage.yachtId,
+        yachtName: yachtNames.get(voyage.yachtId) ?? voyage.yachtName,
+        activityType,
+        competitionFormat: data.competitionFormat === "game" ? "game" : "tournament",
+        title: activityType === "competitive_singles" ? "Competitive Play - Singles" : activityType === "competitive_doubles" ? "Competitive Play - Doubles" : "Open Play - Doubles",
+        calendarDate: String(data.calendarDate),
+        startTime: String(data.startTime),
+        endTime: String(data.endTime),
+        minimumPlayers: Number(data.minimumPlayers ?? 4),
+        capacity: Number(data.capacity ?? 16),
+        registered: Number(data.registered ?? 0),
+        programmeStatus: voyage.programmeStatus === "draft" ? "draft" : "published",
+        location: String(data.location ?? ""),
+        skillLevel: String(data.skillLevel ?? "All ranks"),
+        description: String(data.description ?? ""),
+        imageUrl: String(data.imageUrl ?? ""),
+        hasPendingChanges: source.hasPendingChanges === true,
+        status: ["scheduled", "published", "in_progress", "completed", "cancelled"].includes(String(data.status)) ? String(data.status) : "draft",
+      }];
+    }).sort((a, b) => `${a.calendarDate}${a.startTime}`.localeCompare(`${b.calendarDate}${b.startTime}`)),
     live = activities.filter((activity) => activity.status === "in_progress"),
     todayActivities = activities.filter(
       (activity) =>
@@ -67,8 +114,8 @@ export default async function HomePage() {
             </span>
           </div>
           <div className={styles.heroActions}>
-            <a href="/voyages">Open voyages →</a>
-            <a href="/voyages">Manage voyages →</a>
+            <a href="/voyages">Open voyages <ArrowIcon /></a>
+            <a href="/voyages">Manage voyages <ArrowIcon /></a>
           </div>
         </section>
 
@@ -112,11 +159,11 @@ export default async function HomePage() {
                 <i className={styles.liveDot} />
                 <span>LIVE OPERATIONS</span>
               </div>
-              <a href="/voyages">All voyages →</a>
+              <a href="/voyages">All voyages <ArrowIcon /></a>
             </div>
             <div className={styles.liveGrid}>
               {live.map((activity) => (
-                <a href={`/activities/${activity.id}`} key={activity.id}>
+                <a href={`/voyages/${activity.voyageId}/activities/${activity.id}`} key={activity.id}>
                   <div>
                     <small>
                       {activity.yachtName} · {activity.voyageNumber}
@@ -140,12 +187,12 @@ export default async function HomePage() {
           <section className={styles.panel}>
             <div className={styles.panelHead}>
               <span>TODAY&apos;S SCHEDULER</span>
-              <a href="/voyages">Manage →</a>
+              <a href="/voyages">Manage <ArrowIcon /></a>
             </div>
             <div className={styles.schedule}>
               {todayActivities.length ? (
                 todayActivities.map((activity) => (
-                  <a href={`/activities/${activity.id}`} key={activity.id}>
+                  <a href={`/voyages/${activity.voyageId}/activities/${activity.id}`} key={activity.id}>
                     <time>{activity.startTime}</time>
                     <div>
                       <strong>{activity.title}</strong>
@@ -169,12 +216,12 @@ export default async function HomePage() {
           <section className={styles.panel}>
             <div className={styles.panelHead}>
               <span>UPCOMING</span>
-              <a href="/voyages">Full schedule →</a>
+              <a href="/voyages">Full schedule <ArrowIcon /></a>
             </div>
             <div className={styles.upcoming}>
               {upcoming.length ? (
                 upcoming.map((activity) => (
-                  <a href={`/activities/${activity.id}`} key={activity.id}>
+                  <a href={`/voyages/${activity.voyageId}/activities/${activity.id}`} key={activity.id}>
                     <div>
                       <small>
                         {displayDate(activity.calendarDate)} ·{" "}
@@ -203,14 +250,11 @@ export default async function HomePage() {
           <section className={styles.panel}>
             <div className={styles.panelHead}>
               <span>FLEET STATUS</span>
-              <a href="/voyages">All voyages →</a>
+              <a href="/voyages">All voyages <ArrowIcon /></a>
             </div>
             <div className={styles.fleetGrid}>
               {yachts.map((yacht) => {
-                const yachtVoyages = voyages.filter(
-                    (voyage) => voyage.yachtId === yacht.id,
-                  ),
-                  yachtActivities = activities.filter(
+                const yachtActivities = activities.filter(
                     (activity) => activity.yachtId === yacht.id,
                   );
                 return (
@@ -219,7 +263,7 @@ export default async function HomePage() {
                     <h2>{yacht.name}</h2>
                     <div>
                       <span>
-                        <b>{yachtVoyages.length}</b> voyages
+                        <b>{voyageCounts.get(yacht.id) ?? 0}</b> voyages
                       </span>
                       <span>
                         <b>

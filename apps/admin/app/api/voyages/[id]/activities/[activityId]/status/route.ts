@@ -105,6 +105,23 @@ export async function PATCH(
   const auditRef = adminDb.collection("auditRecords").doc(),
     batch = adminDb.batch();
   batch.update(eventRef, update);
+  if (
+    next === "in_progress" &&
+    String(event.data()?.activityType).startsWith("competitive_")
+  ) {
+    const readyMatches = await adminDb
+      .collection("matches")
+      .where("eventId", "==", activityId)
+      .where("status", "==", "ready")
+      .get();
+    readyMatches.docs.forEach((doc) =>
+      batch.update(doc.ref, {
+        status: "in_progress",
+        startedAt: FieldValue.serverTimestamp(),
+        startedBy: session.uid,
+      }),
+    );
+  }
   if (next === "completed" || next === "cancelled") {
     const registrations = await adminDb
       .collection("registrations")

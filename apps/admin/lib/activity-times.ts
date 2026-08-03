@@ -2,6 +2,14 @@ import type { VoyageDaySummary } from "./voyages";
 
 const QUARTER_HOUR = 15;
 
+export const quarterHourOptions = Array.from(
+  { length: (24 * 60) / QUARTER_HOUR },
+  (_, index) => {
+    const value = index * QUARTER_HOUR;
+    return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+  },
+);
+
 export function timeToMinutes(value: string) {
   const match = /^(\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;

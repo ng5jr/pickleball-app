@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 export default function ActivityRegistration({
@@ -15,12 +15,23 @@ export default function ActivityRegistration({
   full: boolean;
 }) {
   const router = useRouter(),
-    [busy, setBusy] = useState(false),
+    [pending, startTransition] = useTransition(),
+    [submitting, setSubmitting] = useState(false),
     [notice, setNotice] = useState(""),
-    joined = ["registered", "waitlisted"].includes(String(registrationStatus));
+    pendingNotice = useRef(""),
+    joined = registrationStatus === "registered",
+    busy = submitting || pending;
   if (status !== "published") return null;
+
+  useEffect(() => {
+    if (!pending && pendingNotice.current) {
+      setNotice(pendingNotice.current);
+      pendingNotice.current = "";
+    }
+  }, [pending]);
+
   async function update() {
-    setBusy(true);
+    setSubmitting(true);
     setNotice("");
     const response = await fetch(`/api/events/${eventId}/registration`, {
       method: joined ? "DELETE" : "POST",
@@ -29,38 +40,38 @@ export default function ActivityRegistration({
     const result = contentType.includes("application/json")
       ? ((await response.json()) as { error?: string; status?: string })
       : { error: "The registration service is temporarily unavailable." };
-    setBusy(false);
+    setSubmitting(false);
     if (!response.ok) {
       setNotice(result.error ?? "Unable to update your place.");
       return;
     }
-    setNotice(
-      joined
-        ? "Your registration has been withdrawn."
-        : result.status === "waitlisted"
-          ? "You joined the waitlist."
-          : "Your place is confirmed.",
-    );
-    router.refresh();
+    pendingNotice.current = joined
+      ? "Your registration has been withdrawn."
+      : "Your place is confirmed.";
+    startTransition(() => {
+      router.refresh();
+    });
   }
+
+  if (!joined && full)
+    return (
+      <div className="activityRegistration">
+        <button disabled>Activity full</button>
+      </div>
+    );
+
   return (
     <div className="activityRegistration">
       <button
         className={joined ? "activityWithdraw" : ""}
         disabled={busy}
+        aria-busy={busy}
         onClick={update}
       >
-        {busy
-          ? "Updating…"
-          : registrationStatus === "registered"
-            ? "Withdraw registration"
-            : registrationStatus === "waitlisted"
-              ? "Leave waitlist"
-              : full
-                ? "Join waitlist"
-                : "Reserve my place"}
+        {busy && <i className="activitySpinner" aria-hidden="true" />}
+        {busy ? "Updating…" : joined ? "Withdraw registration" : "Reserve my place"}
       </button>
-      {notice && <span role="status">{notice}</span>}
+      {notice && !busy && <span role="status">{notice}</span>}
     </div>
   );
 }

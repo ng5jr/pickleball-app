@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 export default async function ProgrammePage() {
   const session = await requireGuestSession(),
     data = await getGuestAppData(session);
-  if (!data) redirect("/test-login");
+  if (!data) redirect("/entry");
   return (
     <GuestFrame active="programme" name={session.name}>
       <section className="pageIntro">
@@ -16,12 +16,13 @@ export default async function ProgrammePage() {
         <h1>
           Pickleball
           <br />
-          <i>scheduler.</i>
+          <i>scheduler</i>
         </h1>
         <span>Reserve open play or enter ranked competitive doubles.</span>
       </section>
       <ProgrammeList
         events={data.events.filter((event) => event.status !== "cancelled")}
+        tournamentSessions={data.tournamentSessions}
         days={data.days}
       />
     </GuestFrame>

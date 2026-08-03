@@ -93,6 +93,9 @@ export default async function ActivityPage({
           winner:
             data.winner === "A" || data.winner === "B" ? data.winner : null,
           status: String(data.status),
+          calendarDate: String(data.calendarDate ?? event.calendarDate ?? ""),
+          startTime: String(data.scheduledStartTime ?? data.startTime ?? event.startTime ?? ""),
+          location: String(data.location ?? event.location ?? "The Bowl Club"),
         };
       })
       .sort((a, b) => a.round - b.round || a.slot - b.slot),
@@ -116,11 +119,11 @@ export default async function ActivityPage({
   return (
     <GuestFrame active="programme" name={session.name}>
       <article className="activityDetail">
-        <a className="activityBack" href="/scheduler">
-          <ArrowIcon direction="back" size={16} /> Scheduler
-        </a>
         <section className="activityDetailHero">
           <div>
+            <a className="activityBack" href="/scheduler">
+              <ArrowIcon direction="back" size={14} /> Scheduler
+            </a>
             <div className="activityDetailChips">
               <span>
                 {activityType.startsWith("competitive_")
@@ -263,13 +266,39 @@ export default async function ActivityPage({
                     : "The bracket appears after onboard check-in and team confirmation."}
               </span>
             </header>
-            {matches.length > 0 && (
-              <TournamentBracket
-                matches={matches}
-                roundCount={roundCount}
-                champion={champion}
-              />
-            )}
+            {matches.length > 0 &&
+              (competitionFormat === "game" ? (
+                <div className="matchList">
+                  <article>
+                    <div className="matchMeta">
+                      <span>MATCH</span>
+                      <b className={matches[0]!.status}>
+                        {matches[0]!.status === "in_progress"
+                          ? "Live now"
+                          : matches[0]!.status.replace("_", " ")}
+                      </b>
+                    </div>
+                    <div
+                      className={`team ${matches[0]!.winner === "A" ? "winner" : ""}`}
+                    >
+                      <span>{matches[0]!.teamA || "TBD"}</span>
+                      <strong>{matches[0]!.scoreA ?? "—"}</strong>
+                    </div>
+                    <div
+                      className={`team ${matches[0]!.winner === "B" ? "winner" : ""}`}
+                    >
+                      <span>{matches[0]!.teamB || "TBD"}</span>
+                      <strong>{matches[0]!.scoreB ?? "—"}</strong>
+                    </div>
+                  </article>
+                </div>
+              ) : (
+                <TournamentBracket
+                  matches={matches}
+                  roundCount={roundCount}
+                  champion={champion}
+                />
+              ))}
           </section>
         )}
       </article>

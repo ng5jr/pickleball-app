@@ -2,6 +2,7 @@ import { adminDb } from "../../lib/firebase-admin";
 import { requireAdminSession } from "../../lib/session";
 import AdminSectionShell from "../../components/AdminSectionShell";
 import GuestDirectory from "./GuestDirectory";
+import { rcycDurpRating, rcycDurpReliability } from "@rcyc/domain";
 export default async function GuestsPage() {
   const session = await requireAdminSession();
   const [snapshot, registrationSnapshot] = session.yachtIds.length
@@ -44,7 +45,9 @@ export default async function GuestsPage() {
         cabinNo: String(doc.data().cabinNo),
         yachtId: String(doc.data().yachtId),
         voyageId: String(doc.data().currentVoyageId),
-        elo: Number(stats?.elo ?? 1000),
+        durpRating: rcycDurpRating(stats),
+        durpRatedMatches: Number(stats?.durpRatedMatches ?? stats?.matchesPlayed ?? 0),
+        durpReliability: rcycDurpReliability(Number(stats?.durpRatedMatches ?? stats?.matchesPlayed ?? 0)),
         wins: Number(stats?.wins ?? 0),
         losses: Number(stats?.losses ?? 0),
         registrations: registrationCounts.get(doc.id) ?? 0,

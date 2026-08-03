@@ -15,7 +15,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   try {
-    const decoded = await adminAuth.verifyIdToken(idToken);
+    // Pay for the remote revocation check once when the administrator signs in,
+    // rather than on every authenticated page and API request.
+    const decoded = await adminAuth.verifyIdToken(idToken, true);
     const profile = await adminDb
       .collection("adminUsers")
       .doc(decoded.uid)

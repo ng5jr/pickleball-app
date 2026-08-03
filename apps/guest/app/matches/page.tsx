@@ -1,11 +1,11 @@
 import { requireGuestSession } from "../../lib/guest-session";
-import { getGuestAppData } from "../../lib/guest-data";
+import { getPublicPlayerMatches } from "../../lib/player-profile";
 import GuestFrame from "../../components/GuestFrame";
-import { redirect } from "next/navigation";
+import PlayerMatchHistory from "../../components/PlayerMatchHistory";
+
 export default async function MatchesPage() {
   const session = await requireGuestSession(),
-    data = await getGuestAppData(session, { includeMatches: true });
-  if (!data) redirect("/test-login");
+    completedMatches = await getPublicPlayerMatches(session.shorePaxId);
   return (
     <GuestFrame active="matches" name={session.name}>
       <section className="pageIntro compact">
@@ -13,39 +13,20 @@ export default async function MatchesPage() {
         <h1>
           My <i>matches.</i>
         </h1>
-        <span>Brackets update automatically as scores are confirmed.</span>
+        <span>Showing the newest results first. RCYC DURP movement is shown per match.</span>
       </section>
-      <section className="matchList">
-        {data.matches.length ? (
-          data.matches.map((match) => (
-            <article key={match.id}>
-              <div className="matchMeta">
-                <span>
-                  ROUND {match.round} · MATCH {match.slot}
-                </span>
-                <b className={match.status}>{match.status}</b>
-              </div>
-              <div className={`team ${match.winner === "A" ? "winner" : ""}`}>
-                <span>{match.teamANames.join(" & ") || "To be decided"}</span>
-                <strong>{match.scoreA ?? "—"}</strong>
-              </div>
-              <div className={`team ${match.winner === "B" ? "winner" : ""}`}>
-                <span>{match.teamBNames.join(" & ") || "To be decided"}</span>
-                <strong>{match.scoreB ?? "—"}</strong>
-              </div>
-              <small>{match.eventTitle}</small>
-            </article>
-          ))
-        ) : (
-          <div className="guestEmpty">
-            <span>Draw pending</span>
-            <h2>No matches yet</h2>
-            <p>
-              Your competitive matches will appear after onboard check-in and
-              bracket creation.
-            </p>
-          </div>
-        )}
+
+      <section className="leaderHistory">
+        {/* <header>
+          <p className="eyebrow">Results</p>
+          <h2>Latest competitive results.</h2>
+          <span>Showing the newest results first. RCYC DURP movement is shown per match.</span>
+        </header> */}
+        <PlayerMatchHistory
+          playerId={session.shorePaxId}
+          initialMatches={completedMatches.slice(0, 10)}
+          total={completedMatches.length}
+        />
       </section>
     </GuestFrame>
   );

@@ -1,0 +1,158 @@
+.section {
+  margin-top: 28px;
+  padding: 24px;
+  border: 1px solid var(--color-line);
+  background: #faf9f5;
+}
+
+.header span {
+  color: #8b692d;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+
+.header h2 {
+  margin: 5px 0 6px;
+  font: 28px var(--font-display);
+}
+
+.header p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.matches {
+  margin-top: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.match {
+  padding: 18px;
+  border: 1px solid var(--color-line);
+  background: white;
+}
+
+.match > header {
+  padding-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.match > header span {
+  color: var(--color-muted);
+  font-size: 9px;
+}
+
+.match > header strong {
+  font-size: 10px;
+}
+
+.players {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.player {
+  padding: 14px;
+  border: 1px solid var(--color-line);
+  background: #fcfcfa;
+}
+
+.playerHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.playerHeading strong {
+  font: 17px var(--font-display);
+}
+
+.playerHeading span {
+  color: var(--color-muted);
+  font-size: 8px;
+}
+
+.meritOptions {
+  margin: 14px 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+}
+
+.meritOptions legend {
+  width: 100%;
+  margin-bottom: 2px;
+  color: var(--color-muted);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.meritOptions label {
+  min-height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-line);
+  background: white;
+  cursor: pointer;
+  font-size: 8px;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.meritOptions label:has(input:checked) {
+  border-color: #203f43;
+  background: #203f43;
+  color: white;
+}
+
+.meritOptions input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.meritOptions label.awarded {
+  border-color: #d4c28f;
+  background: #f4ecd1;
+  color: #6e5428;
+  cursor: default;
+}
+
+.meritOptions small {
+  font-size: 9px;
+}
+
+.feedback {
+  margin: 10px 0 0;
+  color: #17643d;
+  font-size: 10px;
+}
+
+.error {
+  color: var(--color-error);
+}
+
+@media (max-width: 700px) {
+  .section {
+    padding: 18px;
+  }
+
+  .players {
+    grid-template-columns: 1fr;
+  }
+}

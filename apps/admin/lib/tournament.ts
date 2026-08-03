@@ -1,6 +1,10 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
-import { eloChange } from "@rcyc/domain";
+import {
+  rcycDurpChange,
+  rcycDurpRating,
+  rcycDurpReliability,
+} from "@rcyc/domain";
 import { adminDb } from "./firebase-admin";
 
 export async function generateTournament(
@@ -30,8 +34,7 @@ export async function generateTournament(
     }));
   const competitionFormat =
     event.data()?.competitionFormat === "game" ? "game" : "tournament";
-  const teamSize =
-    event.data()?.activityType === "competitive_singles" ? 1 : 2;
+  const teamSize = event.data()?.activityType === "competitive_singles" ? 1 : 2;
   if (players.length < teamSize * 2 || players.length % teamSize !== 0)
     throw new Error("PLAYERS");
   if (competitionFormat === "game" && players.length !== teamSize * 2)
@@ -40,10 +43,10 @@ export async function generateTournament(
   await Promise.all(
     players.map(async (player) => {
       const doc = await adminDb.collection("guestStats").doc(player.id).get();
-      stats.set(player.id, Number(doc.data()?.elo ?? 1000));
+      stats.set(player.id, rcycDurpRating(doc.data()));
     }),
   );
-  players.sort((a, b) => (stats.get(b.id) ?? 1000) - (stats.get(a.id) ?? 1000));
+  players.sort((a, b) => (stats.get(b.id) ?? 3.5) - (stats.get(a.id) ?? 3.5));
   const checkedIds = players.map((player) => player.id),
     submittedIds = requestedTeams?.flat() ?? [];
   if (
@@ -68,9 +71,9 @@ export async function generateTournament(
   if (!requestedTeams)
     teams.sort(
       (a, b) =>
-        (stats.get(b[0]!) ?? 1000) +
-        (stats.get(b[1]!) ?? 1000) -
-        ((stats.get(a[0]!) ?? 1000) + (stats.get(a[1]!) ?? 1000)),
+        (stats.get(b[0]!) ?? 3.5) +
+        (stats.get(b[1]!) ?? 3.5) -
+        ((stats.get(a[0]!) ?? 3.5) + (stats.get(a[1]!) ?? 3.5)),
     );
   const bracketSize = 2 ** Math.ceil(Math.log2(teams.length)),
     rounds = Math.log2(bracketSize),
@@ -170,14 +173,20 @@ export async function recordWalkover(
       match.data()?.[winner === "A" ? "teamA" : "teamB"] ?? []
     ).map(String);
     if (![1, 2].includes(winnerIds.length)) throw new Error("TEAM");
-    const nextId = match.data()?.nextMatchId as string | null,
+    const tournamentId = match.data()?.tournamentId
+        ? String(match.data()?.tournamentId)
+        : null,
+      parentId = tournamentId ?? String(match.data()?.eventId),
+      nextId = match.data()?.nextMatchId as string | null,
       nextRef = nextId ? adminDb.collection("matches").doc(nextId) : null,
       next = nextRef ? await transaction.get(nextRef) : null,
       completionRegistrations = !nextId
         ? await transaction.get(
             adminDb
-              .collection("registrations")
-              .where("eventId", "==", String(match.data()?.eventId)),
+              .collection(
+                tournamentId ? "tournamentRegistrations" : "registrations",
+              )
+              .where(tournamentId ? "tournamentId" : "eventId", "==", parentId),
           )
         : null;
     transaction.update(matchRef, {
@@ -189,6 +198,11 @@ export async function recordWalkover(
       completedAt: FieldValue.serverTimestamp(),
       updatedBy: actorId,
     });
+    if (tournamentId && nextId)
+      transaction.update(adminDb.collection("tournaments").doc(parentId), {
+        status: "in_progress",
+        updatedAt: FieldValue.serverTimestamp(),
+      });
     if (nextRef && next) {
       const side = String(match.data()?.nextSide),
         other = (next.data()?.[side === "A" ? "teamB" : "teamA"] ??
@@ -201,7 +215,9 @@ export async function recordWalkover(
       transaction.update(nextRef, update);
     } else {
       transaction.update(
-        adminDb.collection("events").doc(String(match.data()?.eventId)),
+        adminDb
+          .collection(tournamentId ? "tournaments" : "events")
+          .doc(parentId),
         {
           tournamentStatus: "completed",
           status: "completed",
@@ -211,7 +227,11 @@ export async function recordWalkover(
         },
       );
       completionRegistrations?.docs
-        .filter((doc) => doc.data().status === "checked_in")
+        .filter((doc) =>
+          tournamentId
+            ? doc.data().status === "registered"
+            : doc.data().status === "checked_in",
+        )
         .forEach((doc) =>
           transaction.update(doc.ref, {
             status: "completed",
@@ -248,11 +268,26 @@ export async function recordMatchScore(
   );
   await adminDb.runTransaction(async (transaction) => {
     const match = await transaction.get(matchRef);
-    if (match.data()?.status !== "ready") throw new Error("LOCKED");
+    if (!["ready", "in_progress"].includes(String(match.data()?.status)))
+      throw new Error("LOCKED");
+    if (match.data()?.tournamentId) {
+      const attendance = (match.data()?.attendance ?? {}) as Record<
+        string,
+        string
+      >;
+      const allPlayersPresent = playerIds.every(
+        (playerId) => attendance[playerId] === "checked_in",
+      );
+      if (!allPlayersPresent) throw new Error("CHECK_IN");
+    }
     const statDocs = await Promise.all(
       statRefs.map((ref) => transaction.get(ref)),
     );
-    const teamA = (match.data()?.teamA ?? []).map(String),
+    const tournamentId = match.data()?.tournamentId
+        ? String(match.data()?.tournamentId)
+        : null,
+      parentId = tournamentId ?? String(match.data()?.eventId),
+      teamA = (match.data()?.teamA ?? []).map(String),
       teamB = (match.data()?.teamB ?? []).map(String),
       winner = scoreA > scoreB ? "A" : "B",
       winnerIds = winner === "A" ? teamA : teamB,
@@ -263,21 +298,41 @@ export async function recordMatchScore(
     const completionRegistrations = !nextId
       ? await transaction.get(
           adminDb
-            .collection("registrations")
-            .where("eventId", "==", String(match.data()?.eventId)),
+            .collection(
+              tournamentId ? "tournamentRegistrations" : "registrations",
+            )
+            .where(tournamentId ? "tournamentId" : "eventId", "==", parentId),
         )
       : null;
     const ratings = new Map(
       statDocs.map((doc, index) => [
         playerIds[index],
-        Number(doc.data()?.elo ?? 1000),
+        rcycDurpRating(doc.data()),
       ]),
     );
     const avg = (ids: string[]) =>
-        ids.reduce((sum, id) => sum + (ratings.get(id) ?? 1000), 0) /
-        ids.length,
-      winDelta = eloChange(avg(winnerIds), avg(loserIds), true),
-      loseDelta = eloChange(avg(loserIds), avg(winnerIds), false);
+        ids.reduce((sum, id) => sum + (ratings.get(id) ?? 3.5), 0) /
+        ids.length;
+    const ratingChanges = Object.fromEntries(
+      statDocs.map((doc, index) => {
+        const id = playerIds[index]!,
+          onTeamA = teamA.includes(id),
+          ownTeam = onTeamA ? teamA : teamB,
+          opponents = onTeamA ? teamB : teamA,
+          previous = doc.data() ?? {},
+          ratedMatches = Number(
+            previous.durpRatedMatches ?? previous.matchesPlayed ?? 0,
+          ),
+          delta = rcycDurpChange(
+            avg(ownTeam),
+            avg(opponents),
+            onTeamA ? scoreA : scoreB,
+            onTeamA ? scoreB : scoreA,
+            ratedMatches,
+          );
+        return [id, delta];
+      }),
+    );
     transaction.update(matchRef, {
       scoreA,
       scoreB,
@@ -285,28 +340,141 @@ export async function recordMatchScore(
       status: "completed",
       completedAt: FieldValue.serverTimestamp(),
       updatedBy: actorId,
+      ratingSystem: "rcyc_durp_v1",
+      ratingChanges,
     });
+    if (tournamentId && nextId)
+      transaction.update(adminDb.collection("tournaments").doc(parentId), {
+        status: "in_progress",
+        updatedAt: FieldValue.serverTimestamp(),
+      });
     statDocs.forEach((doc, index) => {
-      const id = playerIds[index],
+      const id = playerIds[index]!,
         won = winnerIds.includes(id),
         previous = doc.data() ?? {},
-        streak = won ? Number(previous.currentStreak ?? 0) + 1 : 0;
+        streak = won ? Number(previous.currentStreak ?? 0) + 1 : 0,
+        matchesPlayed = Number(previous.matchesPlayed ?? 0) + 1,
+        wins = Number(previous.wins ?? 0) + (won ? 1 : 0),
+        tournamentMatchesPlayed =
+          Number(previous.tournamentMatchesPlayed ?? 0) +
+          (tournamentId ? 1 : 0),
+        tournamentFinalsPlayed =
+          Number(previous.tournamentFinalsPlayed ?? 0) +
+          (tournamentId && !nextId ? 1 : 0),
+        tournamentsWon =
+          Number(previous.tournamentsWon ?? 0) +
+          (tournamentId && !nextId && won ? 1 : 0),
+        ownTeam = teamA.includes(id) ? teamA : teamB,
+        partnerIds = [
+          ...new Set([
+            ...(Array.isArray(previous.partnerIds)
+              ? previous.partnerIds.map(String)
+              : []),
+            ...ownTeam.filter((playerId: string) => playerId !== id),
+          ]),
+        ],
+        yachtIds = [
+          ...new Set([
+            ...(Array.isArray(previous.ratedYachtIds)
+              ? previous.ratedYachtIds.map(String)
+              : []),
+            String(match.data()?.yachtId ?? ""),
+          ].filter(Boolean)),
+        ],
+        previousRatedMatches = Number(
+          previous.durpRatedMatches ?? previous.matchesPlayed ?? 0,
+        ),
+        ratedMatches = previousRatedMatches + 1,
+        durpRating = Number(
+          Math.min(
+            8,
+            Math.max(
+              2,
+              rcycDurpRating(previous) + Number(ratingChanges[id] ?? 0),
+            ),
+          ).toFixed(3),
+        );
       transaction.set(
         statRefs[index]!,
         {
           shorePaxId: id,
           name: String(previous.name ?? "Guest"),
-          elo: Number(previous.elo ?? 1000) + (won ? winDelta : loseDelta),
-          wins: Number(previous.wins ?? 0) + (won ? 1 : 0),
+          durpRating,
+          durpRatedMatches: ratedMatches,
+          durpReliability: rcycDurpReliability(ratedMatches),
+          ratingSystem: "rcyc_durp_v1",
+          wins,
           losses: Number(previous.losses ?? 0) + (won ? 0 : 1),
-          matchesPlayed: Number(previous.matchesPlayed ?? 0) + 1,
+          matchesPlayed,
           currentStreak: streak,
           bestStreak: Math.max(Number(previous.bestStreak ?? 0), streak),
-          tournamentsWon:
-            Number(previous.tournamentsWon ?? 0) + (!nextId && won ? 1 : 0),
+          tournamentsWon,
+          tournamentMatchesPlayed,
+          tournamentFinalsPlayed,
+          partnerIds,
+          ratedYachtIds: yachtIds,
           updatedAt: FieldValue.serverTimestamp(),
         },
         { merge: true },
+      );
+      const earned: string[] = [];
+      if (Number(previous.matchesPlayed ?? 0) < 1) earned.push("first-match");
+      if (won && Number(previous.wins ?? 0) < 1) earned.push("first-victory");
+      if (tournamentId && Number(previous.tournamentMatchesPlayed ?? 0) < 1)
+        earned.push("tournament-competitor");
+      if (
+        tournamentId &&
+        !nextId &&
+        Number(previous.tournamentFinalsPlayed ?? 0) < 1
+      )
+        earned.push("finalist");
+      if (
+        tournamentId &&
+        !nextId &&
+        won &&
+        Number(previous.tournamentsWon ?? 0) < 1
+      )
+        earned.push("tournament-champion");
+      if (
+        Number(previous.bestStreak ?? 0) < 3 &&
+        Math.max(Number(previous.bestStreak ?? 0), streak) >= 3
+      )
+        earned.push("winning-streak");
+      if (
+        (Array.isArray(previous.partnerIds)
+          ? new Set(previous.partnerIds.map(String)).size
+          : 0) < 3 &&
+        partnerIds.length >= 3
+      )
+        earned.push("trusted-partner");
+      if (Number(previous.matchesPlayed ?? 0) < 5 && matchesPlayed >= 5)
+        earned.push("court-regular");
+      if (
+        (Array.isArray(previous.ratedYachtIds)
+          ? new Set(previous.ratedYachtIds.map(String)).size
+          : 0) < 2 &&
+        yachtIds.length >= 2
+      )
+        earned.push("fleet-player");
+      if (Number(previous.matchesPlayed ?? 0) < 10 && matchesPlayed >= 10)
+        earned.push("seasoned-player");
+      earned.forEach((meritId) =>
+        transaction.create(
+          adminDb
+            .collection("playerBadgeAwards")
+            .doc(`${id}__${meritId}`),
+          {
+            shorePaxId: id,
+            meritId,
+            awardType: "automatic",
+            sourceType: tournamentId ? "tournament_match" : "match",
+            sourceId: matchId,
+            tournamentId,
+            yachtId: String(match.data()?.yachtId ?? ""),
+            awardedAt: FieldValue.serverTimestamp(),
+            version: 1,
+          },
+        ),
       );
     });
     if (nextRef && next) {
@@ -321,17 +489,22 @@ export async function recordMatchScore(
       transaction.update(nextRef, update);
     } else {
       const eventRef = adminDb
-        .collection("events")
-        .doc(String(match.data()?.eventId));
+        .collection(tournamentId ? "tournaments" : "events")
+        .doc(parentId);
       transaction.update(eventRef, {
         tournamentStatus: "completed",
         status: "completed",
+        championIds: winnerIds,
         completedAt: FieldValue.serverTimestamp(),
         updatedBy: actorId,
         updatedAt: FieldValue.serverTimestamp(),
       });
       completionRegistrations?.docs
-        .filter((doc) => doc.data().status === "checked_in")
+        .filter((doc) =>
+          tournamentId
+            ? doc.data().status === "registered"
+            : doc.data().status === "checked_in",
+        )
         .forEach((doc) =>
           transaction.update(doc.ref, {
             status: "completed",

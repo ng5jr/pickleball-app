@@ -26,7 +26,7 @@
   transform: translateY(-30%) rotate(225deg);
 }
 .trigger:hover {
-  background: rgb(255 255 255 / 6%) !important;
+  opacity: 0.78;
 }
 .menu {
   position: absolute;
@@ -69,7 +69,8 @@
   font-size: 12px;
 }
 .menu > button:hover {
-  background: var(--color-brand-primary) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .menu > button > span {
   display: grid;

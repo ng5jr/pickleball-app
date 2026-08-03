@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Mulish } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import WebViewBridge from "../components/WebViewBridge";
+import { GuestLayoutShell } from "../components/GuestFrame";
 
 const mulish = Mulish({
   subsets: ["latin"],
@@ -59,8 +59,7 @@ export default function RootLayout({
             `}
           </Script>
         )}
-        <WebViewBridge />
-        {children}
+        <GuestLayoutShell>{children}</GuestLayoutShell>
       </body>
     </html>
   );

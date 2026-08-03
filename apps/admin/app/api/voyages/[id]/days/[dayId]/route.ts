@@ -95,6 +95,19 @@ export async function PATCH(
       { error: "Port days require arrival and departure times." },
       { status: 400 },
     );
+  if (
+    dayType === "port" &&
+    (!/^(?:[01]\d|2[0-3]):(00|15|30|45)$/.test(arrivalTime) ||
+      !/^(?:[01]\d|2[0-3]):(00|15|30|45)$/.test(departureTime) ||
+      departureTime <= arrivalTime)
+  )
+    return NextResponse.json(
+      {
+        error:
+          "Departure must be later than arrival and use 15-minute intervals.",
+      },
+      { status: 400 },
+    );
   const sequenceNumber =
       Math.floor(
         (Date.parse(`${calendarDate}T00:00:00Z`) -
@@ -114,17 +127,17 @@ export async function PATCH(
         if (duplicate.exists) throw new Error("DUPLICATE");
       }
       const next = {
-      ...previous,
-      calendarDate,
-      sequenceNumber,
-      dayType,
-      location,
-      timezoneOffset,
-      arrivalTime: dayType === "port" ? arrivalTime : null,
-      departureTime: dayType === "port" ? departureTime : null,
-      updatedBy: session.uid,
-      updatedAt: FieldValue.serverTimestamp(),
-    };
+        ...previous,
+        calendarDate,
+        sequenceNumber,
+        dayType,
+        location,
+        timezoneOffset,
+        arrivalTime: dayType === "port" ? arrivalTime : null,
+        departureTime: dayType === "port" ? departureTime : null,
+        updatedBy: session.uid,
+        updatedAt: FieldValue.serverTimestamp(),
+      };
       if (newRef.id !== dayId) {
         transaction.create(newRef, next);
         transaction.delete(refs.dayRef);
@@ -138,30 +151,30 @@ export async function PATCH(
         });
       });
       transaction.create(auditRef, {
-      actorType: "admin",
-      actorId: session.uid,
-      yachtId,
-      voyageId: id,
-      entityType: "voyageDay",
-      entityId: newRef.id,
-      action: "voyage_day.updated",
-      previousValues: {
-        calendarDate: previous.calendarDate,
-        dayType: previous.dayType,
-        location: previous.location,
-        timezoneOffset: previous.timezoneOffset,
-        arrivalTime: previous.arrivalTime,
-        departureTime: previous.departureTime,
-      },
-      newValues: {
-        calendarDate,
-        dayType,
-        location,
-        timezoneOffset,
-        arrivalTime: next.arrivalTime,
-        departureTime: next.departureTime,
-      },
-      timestamp: FieldValue.serverTimestamp(),
+        actorType: "admin",
+        actorId: session.uid,
+        yachtId,
+        voyageId: id,
+        entityType: "voyageDay",
+        entityId: newRef.id,
+        action: "voyage_day.updated",
+        previousValues: {
+          calendarDate: previous.calendarDate,
+          dayType: previous.dayType,
+          location: previous.location,
+          timezoneOffset: previous.timezoneOffset,
+          arrivalTime: previous.arrivalTime,
+          departureTime: previous.departureTime,
+        },
+        newValues: {
+          calendarDate,
+          dayType,
+          location,
+          timezoneOffset,
+          arrivalTime: next.arrivalTime,
+          departureTime: next.departureTime,
+        },
+        timestamp: FieldValue.serverTimestamp(),
       });
     });
   } catch (error) {
@@ -184,6 +197,11 @@ export async function DELETE(
     return NextResponse.json(
       { error: "Your session has expired." },
       { status: 401 },
+    );
+  if (session.role !== "fleet_admin")
+    return NextResponse.json(
+      { error: "Only fleet administrators can delete voyage days." },
+      { status: 403 },
     );
   const { id, dayId } = await context.params,
     refs = await contextFor(id, dayId);

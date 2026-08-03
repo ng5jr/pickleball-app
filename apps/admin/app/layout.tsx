@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Mulish } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import NavigationLoadingOverlay from "@rcyc/design-system/navigation-loading";
 const mulish = Mulish({
   subsets: ["latin"],
   variable: "--font-mulish",
@@ -43,6 +44,7 @@ export default function RootLayout({
           </Script>
         )}
         {children}
+        <NavigationLoadingOverlay />
       </body>
     </html>
   );

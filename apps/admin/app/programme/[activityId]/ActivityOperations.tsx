@@ -1,11 +1,14 @@
 "use client";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminSession } from "../../../lib/session";
 import SignOutButton from "../../../components/SignOutButton";
 import AdminNav from "../../../components/AdminNav";
 import ArrowIcon from "../../../components/ArrowIcon";
 import ConfirmationModal from "../../../components/ConfirmationModal";
+import ModalCloseButton from "../../../components/ModalCloseButton";
+import BracketConnectors from "../../../components/BracketConnectors";
+import MatchRecognition from "../../../components/MatchRecognition";
 import shell from "../../voyages/[id]/voyage-detail.module.css";
 import styles from "./activity-operations.module.css";
 type Registration = {
@@ -26,15 +29,14 @@ type Match = {
   scoreB: number | null;
   winner: string | null;
   status: string;
+  completionType?: string;
 };
 function groupPlayers(ids: string[], teamSize: number) {
-  return Array.from(
-    { length: Math.ceil(ids.length / teamSize) },
-    (_, index) =>
-      Array.from(
-        { length: teamSize },
-        (__, slot) => ids[index * teamSize + slot] ?? null,
-      ),
+  return Array.from({ length: Math.ceil(ids.length / teamSize) }, (_, index) =>
+    Array.from(
+      { length: teamSize },
+      (__, slot) => ids[index * teamSize + slot] ?? null,
+    ),
   );
 }
 function localToday() {
@@ -48,6 +50,7 @@ export default function ActivityOperations({
   registrations,
   matches,
   names,
+  manualAwards,
 }: {
   session: AdminSession;
   voyage: { id: string; name: string; number: string };
@@ -67,8 +70,10 @@ export default function ActivityOperations({
   registrations: Registration[];
   matches: Match[];
   names: Record<string, string>;
+  manualAwards: Array<{ meritId: string; playerId: string; matchId: string }>;
 }) {
   const router = useRouter(),
+    bracketRef = useRef<HTMLDivElement>(null),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [confirmStart, setConfirmStart] = useState(false),
@@ -93,8 +98,7 @@ export default function ActivityOperations({
       groupPlayers(checkedIds, teamSize),
     );
   useEffect(() => {
-    if (!event.tournamentStatus)
-      setTeams(groupPlayers(checkedIds, teamSize));
+    if (!event.tournamentStatus) setTeams(groupPlayers(checkedIds, teamSize));
   }, [checkedKey, event.tournamentStatus, teamSize]);
   async function startActivity() {
     setBusy("start");
@@ -268,9 +272,69 @@ export default function ActivityOperations({
           ? finalMatch.teamB
           : [],
     champion = championIds.map((id) => names[id] ?? "Guest").join(" & ");
-  const renderBracket = () => (
+  const renderMatchCard = (match: Match) => (
+    <article className={styles.bracketMatch} key={match.id}>
+      <div className={styles.matchTitle}>
+        <span>MATCH</span>
+        <b>{match.status === "in_progress" ? "Live now" : match.status.replace("_", " ")}</b>
+      </div>
+      <div className={match.winner === "A" ? styles.winner : ""}>
+        <span>
+          {match.teamA.map((id) => names[id] ?? "Guest").join(" & ") || "TBD"}
+        </span>
+        <strong>{match.scoreA ?? "—"}</strong>
+      </div>
+      <div className={match.winner === "B" ? styles.winner : ""}>
+        <span>
+          {match.teamB.map((id) => names[id] ?? "Guest").join(" & ") || "TBD"}
+        </span>
+        <strong>{match.scoreB ?? "—"}</strong>
+      </div>
+      {["ready", "in_progress"].includes(match.status) &&
+        event.status === "in_progress" && (
+          <>
+            <form onSubmit={(e) => score(e, match.id)}>
+              <input
+                name="scoreA"
+                type="number"
+                min="0"
+                required
+                aria-label="Team A score"
+              />
+              <span>–</span>
+              <input
+                name="scoreB"
+                type="number"
+                min="0"
+                required
+                aria-label="Team B score"
+              />
+              <button disabled={busy === match.id}>Save score</button>
+            </form>
+            <div className={styles.walkoverActions}>
+              <span>No game played?</span>
+              <button onClick={() => setWalkover({ match, winner: "A" })}>
+                Advance team A
+              </button>
+              <button onClick={() => setWalkover({ match, winner: "B" })}>
+                Advance team B
+              </button>
+            </div>
+          </>
+        )}
+    </article>
+  );
+  const renderSingleGame = () => (
     <div className={styles.bracketViewport}>
       <div className={styles.bracket}>
+        <div className={styles.singleMatch}>{renderMatchCard(matches[0]!)}</div>
+      </div>
+    </div>
+  );
+  const renderBracket = () => (
+    <div className={styles.bracketViewport}>
+      <div className={styles.bracket} ref={bracketRef}>
+        <BracketConnectors containerRef={bracketRef} />
         {roundEntries.map(([round, roundMatches]) => (
           <section className={styles.bracketRound} key={round}>
             <div className={styles.roundHeading}>
@@ -285,7 +349,12 @@ export default function ActivityOperations({
             </div>
             <div className={styles.roundMatches}>
               {roundMatches.map((match) => (
-                <article className={styles.bracketMatch} key={match.id}>
+                <article
+                  className={styles.bracketMatch}
+                  key={match.id}
+                  data-bracket-round={match.round}
+                  data-bracket-slot={match.slot}
+                >
                   <div className={styles.matchTitle}>
                     <span>MATCH {match.slot}</span>
                     <b>{match.status.replace("_", " ")}</b>
@@ -306,7 +375,7 @@ export default function ActivityOperations({
                     </span>
                     <strong>{match.scoreB ?? "—"}</strong>
                   </div>
-                  {match.status === "ready" &&
+                  {["ready", "in_progress"].includes(match.status) &&
                     event.status === "in_progress" && (
                       <>
                         <form onSubmit={(e) => score(e, match.id)}>
@@ -354,7 +423,11 @@ export default function ActivityOperations({
             <span>WINNER</span>
             <strong>Champion</strong>
           </div>
-          <div className={styles.championCard}>
+          <div
+            className={styles.championCard}
+            data-bracket-round={bracketRounds.size + 1}
+            data-bracket-slot="1"
+          >
             <i aria-hidden="true">◆</i>
             <small>TOURNAMENT CHAMPION</small>
             <strong>{champion || "To be decided"}</strong>
@@ -398,7 +471,7 @@ export default function ActivityOperations({
       </aside>
       <div className={shell.workspace}>
         <header>
-          <a href={`/voyages/${voyage.id}`}>
+          <a href={`/voyages/${voyage.id}/programme`}>
             <ArrowIcon direction="back" /> Voyage activities
           </a>
           <div>
@@ -436,10 +509,10 @@ export default function ActivityOperations({
                     !isToday
                       ? "Update the activity date to today before starting it."
                       : isCompetitive && !event.tournamentStatus
-                      ? event.competitionFormat === "game"
-                        ? "Confirm both teams and create the match first"
-                        : "Confirm teams and generate the bracket first"
-                      : undefined
+                        ? event.competitionFormat === "game"
+                          ? "Confirm both teams and create the match first"
+                          : "Confirm teams and generate the bracket first"
+                        : undefined
                   }
                   onClick={() => setConfirmStart(true)}
                 >
@@ -538,13 +611,23 @@ export default function ActivityOperations({
                 </div>
               </div>
               {matches.length ? (
-                renderBracket()
+                event.competitionFormat === "game" ? (
+                  renderSingleGame()
+                ) : (
+                  renderBracket()
+                )
               ) : (
                 <div className={styles.teamSetup}>
                   <div className={styles.teamSetupIntro}>
-                    <strong>Arrange doubles teams</strong>
+                    <strong>
+                      {isSingles
+                        ? "Arrange singles matchups"
+                        : "Arrange doubles teams"}
+                    </strong>
                     <span>
-                      Move each checked-in guest to their preferred side before
+                      {isSingles
+                        ? "Select each checked-in guest for their match before"
+                        : "Move each checked-in guest to their preferred side before"}
                       {event.competitionFormat === "game"
                         ? " creating the match."
                         : " generating the bracket."}
@@ -579,31 +662,43 @@ export default function ActivityOperations({
                                               ? styles.filledSlot
                                               : styles.openSlot
                                           }
-                                          draggable={Boolean(playerId)}
-                                          key={slotIndex}
-                                          onDragStart={(drag) => {
-                                            if (playerId)
-                                              drag.dataTransfer.setData(
-                                                "text/player-id",
-                                                playerId,
-                                              );
-                                          }}
-                                          onDragOver={(drag) =>
-                                            drag.preventDefault()
+                                          draggable={
+                                            !isSingles && Boolean(playerId)
                                           }
-                                          onDrop={(drop) => {
-                                            drop.preventDefault();
-                                            const id =
-                                              drop.dataTransfer.getData(
-                                                "text/player-id",
-                                              );
-                                            if (id)
-                                              assignPlayer(
-                                                id,
-                                                teamIndex,
-                                                slotIndex,
-                                              );
-                                          }}
+                                          key={slotIndex}
+                                          onDragStart={
+                                            isSingles
+                                              ? undefined
+                                              : (drag) => {
+                                                  if (playerId)
+                                                    drag.dataTransfer.setData(
+                                                      "text/player-id",
+                                                      playerId,
+                                                    );
+                                                }
+                                          }
+                                          onDragOver={
+                                            isSingles
+                                              ? undefined
+                                              : (drag) => drag.preventDefault()
+                                          }
+                                          onDrop={
+                                            isSingles
+                                              ? undefined
+                                              : (drop) => {
+                                                  drop.preventDefault();
+                                                  const id =
+                                                    drop.dataTransfer.getData(
+                                                      "text/player-id",
+                                                    );
+                                                  if (id)
+                                                    assignPlayer(
+                                                      id,
+                                                      teamIndex,
+                                                      slotIndex,
+                                                    );
+                                                }
+                                          }
                                           onClick={() =>
                                             setSelectedSlot({
                                               team: teamIndex,
@@ -615,8 +710,8 @@ export default function ActivityOperations({
                                             <>
                                               <span>{player.guestName}</span>
                                               <small>
-                                                Suite {player.cabinNo || "—"} ·
-                                                Drag to move
+                                                Suite {player.cabinNo || "—"}
+                                                {!isSingles && " · Drag to move"}
                                               </small>
                                             </>
                                           ) : (
@@ -647,7 +742,8 @@ export default function ActivityOperations({
                   </div>
                   {checked % teamSize !== 0 && (
                     <p className={styles.teamWarning}>
-                      The checked-in guests cannot form complete sides for this format.
+                      The checked-in guests cannot form complete sides for this
+                      format.
                     </p>
                   )}
                   <div className={styles.teamSetupFooter}>
@@ -684,11 +780,12 @@ export default function ActivityOperations({
               </div>
               <div className={styles.info}>
                 Open Play is intentionally non-ranked. Attendance is recorded,
-                but this activity never changes Rating points, standings, or tournament
-                statistics.
+                but this activity never changes RCYC DURP, standings, or
+                tournament statistics.
               </div>
             </section>
           )}
+          {isCompetitive && <MatchRecognition matches={matches} names={names} awards={manualAwards} />}
         </main>
       </div>
       {selectedSlot && (
@@ -704,12 +801,10 @@ export default function ActivityOperations({
                 <span>TEAM {selectedSlot.team + 1}</span>
                 <h2 id="player-picker-title">Select a guest</h2>
               </div>
-              <button
-                aria-label="Close player selection"
+              <ModalCloseButton
+                label="Close player selection"
                 onClick={() => setSelectedSlot(null)}
-              >
-                ×
-              </button>
+              />
             </header>
             <div>
               {registrations
@@ -775,7 +870,7 @@ export default function ActivityOperations({
         open={confirmComplete}
         eyebrow="COMPLETE OPEN PLAY"
         title="Complete this activity?"
-        description="Open Play will be marked as completed and attendance will be finalized. This activity is non-rated, so no Rating points or match statistics will change."
+        description="Open Play will be marked as completed and attendance will be finalized. This activity is non-rated, so RCYC DURP and match statistics will not change."
         confirmLabel="Complete activity"
         loading={busy === "complete"}
         error={error}
@@ -791,7 +886,7 @@ export default function ActivityOperations({
         open={Boolean(walkover)}
         eyebrow="WALKOVER"
         title="Advance this team without a score?"
-        description={`${walkover ? (walkover.winner === "A" ? walkover.match.teamA : walkover.match.teamB).map((id) => names[id] ?? "Guest").join(" & ") : "This team"} will advance. No Rating points will change because no match was played.`}
+        description={`${walkover ? (walkover.winner === "A" ? walkover.match.teamA : walkover.match.teamB).map((id) => names[id] ?? "Guest").join(" & ") : "This team"} will advance. RCYC DURP will not change because no match was played.`}
         confirmLabel="Confirm walkover"
         loading={Boolean(walkover && busy === walkover.match.id)}
         error={error}

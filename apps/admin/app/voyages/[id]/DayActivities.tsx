@@ -14,30 +14,53 @@ import {
 } from "../../../lib/activity-times";
 import ArrowIcon from "../../../components/ArrowIcon";
 import ConfirmationModal from "../../../components/ConfirmationModal";
+import QuarterHourSelect from "../../../components/QuarterHourSelect";
+import Button from "../../../components/Button";
+import ModalCloseButton from "../../../components/ModalCloseButton";
 import styles from "./voyage-detail.module.css";
 
 const capacityFor = (type: string) =>
   type === "competitive_singles" ? 2 : 4;
 
+function displayDayDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
 export default function DayActivities({
   voyage,
   day,
+  days,
   activities,
+  tournamentSessions,
 }: {
   voyage: VoyageSummary;
   day: VoyageDaySummary;
+  days: VoyageDaySummary[];
   activities: ActivitySummary[];
+  tournamentSessions: Array<{
+    id: string;
+    tournamentId: string;
+    tournamentName: string;
+    tournamentStatus: string;
+    label: string;
+    startTime: string;
+    endTime: string;
+    location: string;
+  }>;
 }) {
   const router = useRouter();
-  const options = activityTimeOptions(day);
+  const [selectedDayId, setSelectedDayId] = useState(day.id);
+  const selectedDay = days.find((item) => item.id === selectedDayId) ?? day;
+  const options = activityTimeOptions(selectedDay);
   const [dialog, setDialog] = useState(false);
   const [editing, setEditing] = useState<ActivitySummary | null>(null);
   const [activityType, setActivityType] = useState<
     "competitive_doubles" | "competitive_singles" | "open_doubles"
   >("competitive_doubles");
-  const [competitionFormat, setCompetitionFormat] = useState<
-    "game" | "tournament"
-  >("game");
   const [startTime, setStartTime] = useState(options[0] ?? "");
   const [endTime, setEndTime] = useState(options[1] ?? "");
   const [saving, setSaving] = useState(false);
@@ -49,28 +72,43 @@ export default function DayActivities({
 
   const endOptions = options.filter((time) => time > startTime);
 
-  function open(activity?: ActivitySummary) {
-    const preferredStart = options.includes("09:00")
+  function retimeFor(
+    targetOptions: string[],
+    preferredStartTime?: string,
+    preferredEndTime?: string,
+  ) {
+    const preferredStart = targetOptions.includes("09:00")
       ? "09:00"
-      : options[0] ?? "";
+      : targetOptions[0] ?? "";
     const nextStart =
-      activity?.startTime && options.includes(activity.startTime)
-        ? activity.startTime
+      preferredStartTime && targetOptions.includes(preferredStartTime)
+        ? preferredStartTime
         : preferredStart;
-    const oneHourLater = options.find(
+    const oneHourLater = targetOptions.find(
       (time) =>
         timeToMinutes(time) === (timeToMinutes(nextStart) ?? 0) + 60,
     );
-    setEditing(activity ?? null);
-    setActivityType(activity?.activityType ?? "competitive_doubles");
-    setCompetitionFormat(activity?.competitionFormat ?? "game");
     setStartTime(nextStart);
     setEndTime(
-      activity?.endTime &&
-        options.includes(activity.endTime) &&
-        activity.endTime > nextStart
-        ? activity.endTime
-        : (oneHourLater ?? options.find((time) => time > nextStart) ?? ""),
+      preferredEndTime &&
+        targetOptions.includes(preferredEndTime) &&
+        preferredEndTime > nextStart
+        ? preferredEndTime
+        : (oneHourLater ?? targetOptions.find((time) => time > nextStart) ?? ""),
+    );
+  }
+
+  function open(activity?: ActivitySummary) {
+    setEditing(activity ?? null);
+    setSelectedDayId(activity?.voyageDayId ?? day.id);
+    setActivityType(activity?.activityType ?? "competitive_doubles");
+    retimeFor(
+      activityTimeOptions(
+        days.find((item) => item.id === (activity?.voyageDayId ?? day.id)) ??
+          day,
+      ),
+      activity?.startTime,
+      activity?.endTime,
     );
     setError("");
     setDialog(true);
@@ -134,16 +172,29 @@ export default function DayActivities({
           <div>
             <small>DAY ACTIVITIES</small>
             <b>
-              {activities.length}{" "}
-              {activities.length === 1 ? "activity" : "activities"} scheduled
+              {activities.length + tournamentSessions.length}{" "}
+              {activities.length + tournamentSessions.length === 1 ? "item" : "items"} scheduled
             </b>
           </div>
           {voyage.programmeStatus !== "completed" && (
-            <button onClick={() => open()}>+ Add activity</button>
+              <Button variant="add" onClick={() => open()}>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 4v12M4 10h12" />
+              </svg>
+              <span>Add activity</span>
+            </Button>
           )}
         </div>
-        {activities.length ? (
+        {activities.length || tournamentSessions.length ? (
           <div className={styles.activityList}>
+            {tournamentSessions.map((session) => (
+              <div className={`${styles.activityRow} ${styles.tournamentSessionRow}`} key={`tournament-${session.tournamentId}-${session.id}`}>
+                <div className={styles.activityTime}><b>{session.startTime}</b><span>— {session.endTime}</span></div>
+                <div className={styles.activityIdentity}><small>TOURNAMENT SESSION</small><strong>{session.label}</strong><span>{session.tournamentName} · {session.location}</span></div>
+                <span className={styles.activityState}>{session.tournamentStatus.replace("_", " ")}</span>
+                <div className={styles.activityActions}><a href={`/tournaments/${session.tournamentId}`}>Manage <ArrowIcon size={17} /></a></div>
+              </div>
+            ))}
             {activities.map((activity) => {
               const manageable = [
                 "published",
@@ -181,22 +232,35 @@ export default function DayActivities({
                     {["draft", "scheduled", "published"].includes(
                       activity.status,
                     ) && (
-                      <button onClick={() => open(activity)}>Edit</button>
+                      <Button
+                        variant="icon"
+                        onClick={() => open(activity)}
+                        aria-label={`Edit ${activity.title}`}
+                        title="Edit activity"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m4 16-.8 4 4-.8L18.5 7.9l-3.2-3.2L4 16Zm9.7-9.7 3.2 3.2M4 16l3.2 3.2" />
+                        </svg>
+                      </Button>
                     )}
                     {["draft", "scheduled"].includes(activity.status) && (
-                      <button
-                        className={styles.activityDelete}
+                      <Button
+                        variant="dangerIcon"
                         onClick={() => {
                           setDeleteError("");
                           setPendingDelete(activity);
                         }}
+                        aria-label={`Delete ${activity.title}`}
+                        title="Delete activity"
                       >
-                        Delete
-                      </button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                        </svg>
+                      </Button>
                     )}
                     {manageable && (
                       <a
-                        href={`/activities/${activity.id}`}
+                        href={`/voyages/${voyage.id}/activities/${activity.id}`}
                         aria-label={`Manage ${activity.title}`}
                         title="Manage check-in, brackets and scoring"
                       >
@@ -232,20 +296,38 @@ export default function DayActivities({
             <div className={styles.dialogHead}>
               <div>
                 <p>
-                  DAY {String(day.sequenceNumber).padStart(2, "0")} ·{" "}
-                  {day.location}
+                  DAY {String(selectedDay.sequenceNumber).padStart(2, "0")} ·{" "}
+                  {selectedDay.location}
                 </p>
                 <h2 id="activity-dialog-title">
                   {editing ? "Edit activity" : "Add activity"}
                 </h2>
               </div>
-              <button onClick={() => setDialog(false)} aria-label="Close">
-                ×
-              </button>
+              <ModalCloseButton onClick={() => setDialog(false)} />
             </div>
             <form onSubmit={save}>
-              <input type="hidden" name="voyageDayId" value={day.id} />
               <input type="hidden" name="skillLevel" value="All ranks" />
+              <label className={styles.wide}>
+                Voyage day
+                <select
+                  name="voyageDayId"
+                  value={selectedDayId}
+                  onChange={(event) => {
+                    const nextDayId = event.target.value,
+                      nextDay = days.find((item) => item.id === nextDayId);
+                    setSelectedDayId(nextDayId);
+                    if (nextDay)
+                      retimeFor(activityTimeOptions(nextDay), startTime, endTime);
+                  }}
+                >
+                  {days.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      Day {String(item.sequenceNumber).padStart(2, "0")} ·{" "}
+                      {displayDayDate(item.calendarDate)} · {item.location}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className={styles.wide}>
                 Activity
                 <select
@@ -254,7 +336,6 @@ export default function DayActivities({
                   onChange={(event) => {
                     const next = event.target.value as typeof activityType;
                     setActivityType(next);
-                    if (next === "open_doubles") setCompetitionFormat("game");
                   }}
                 >
                   <option value="competitive_doubles">
@@ -266,95 +347,70 @@ export default function DayActivities({
                   <option value="open_doubles">Open Play — Doubles</option>
                 </select>
               </label>
-              {activityType.startsWith("competitive_") && (
-                <label className={styles.wide}>
-                  Format
-                  <select
-                    name="competitionFormat"
-                    value={competitionFormat}
-                    onChange={(event) =>
-                      setCompetitionFormat(
-                        event.target.value as "game" | "tournament",
-                      )
-                    }
-                  >
-                    <option value="game">Single game</option>
-                    <option value="tournament">Tournament bracket</option>
-                  </select>
-                </label>
-              )}
+              <input type="hidden" name="competitionFormat" value="game" />
               <label>
                 Start
-                <input
+                <QuarterHourSelect
                   name="startTime"
-                  type="time"
-                  step="900"
-                  min={options[0]}
-                  max={options.at(-2)}
                   value={startTime}
-                  onChange={(event) => {
-                    const next = event.target.value;
+                  options={options.slice(0, -1)}
+                  onChange={(next) => {
                     setStartTime(next);
                     if (endTime <= next)
                       setEndTime(
                         options.find((time) => time > next) ?? "",
                       );
                   }}
-                  required
                 />
+                <small>15-minute intervals</small>
               </label>
               <label>
                 End
-                <input
+                <QuarterHourSelect
                   name="endTime"
-                  type="time"
-                  step="900"
-                  min={endOptions[0]}
-                  max={options.at(-1)}
                   value={endTime}
-                  onChange={(event) => setEndTime(event.target.value)}
-                  required
+                  options={endOptions}
+                  onChange={setEndTime}
+                  disabled={!endOptions.length}
                 />
+                <small>Must be after the start time</small>
               </label>
               <label>
                 Minimum players
                 <input
-                  key={`${editing?.id ?? "new"}-${activityType}-${competitionFormat}-minimum`}
+                  key={`${editing?.id ?? "new"}-${activityType}-minimum`}
                   name="minimumPlayers"
                   type="number"
-                  min="1"
-                  max={
-                    competitionFormat === "tournament"
-                      ? 100
-                      : capacityFor(activityType)
-                  }
+                  min={capacityFor(activityType)}
+                  max={capacityFor(activityType)}
                   defaultValue={Math.min(
-                    editing?.minimumPlayers ?? 1,
-                    competitionFormat === "tournament"
-                      ? 100
-                      : capacityFor(activityType),
+                    Math.max(
+                      editing?.minimumPlayers ?? capacityFor(activityType),
+                      capacityFor(activityType),
+                    ),
+                    capacityFor(activityType),
                   )}
                   required
                 />
+                <small>
+                  Fixed to the players required for one match
+                </small>
               </label>
               <label>
                 Maximum players
                 <input
-                  key={`${editing?.id ?? "new"}-${activityType}-${competitionFormat}-capacity`}
+                  key={`${editing?.id ?? "new"}-${activityType}-capacity`}
                   name="capacity"
                   type="number"
                   min={capacityFor(activityType)}
                   max="100"
-                  defaultValue={
-                    competitionFormat === "tournament"
-                      ? editing?.competitionFormat === "tournament"
-                        ? editing.capacity
-                        : 16
-                      : capacityFor(activityType)
-                  }
-                  readOnly={competitionFormat !== "tournament"}
+                  defaultValue={capacityFor(activityType)}
+                  readOnly
                   required
                 />
+                <small>
+                  Fixed by the selected play format
+                </small>
               </label>
               <label className={styles.wide}>
                 Location
@@ -379,16 +435,16 @@ export default function DayActivities({
                 </div>
               )}
               <div className={styles.actions}>
-                <button type="button" onClick={() => setDialog(false)}>
+                <Button variant="secondary" onClick={() => setDialog(false)}>
                   Cancel
-                </button>
-                <button disabled={saving}>
+                </Button>
+                <Button variant="primary" type="submit" disabled={saving}>
                   {saving
                     ? "Saving…"
                     : editing
                       ? "Save changes"
                       : "Schedule activity"}
-                </button>
+                </Button>
               </div>
             </form>
           </section>

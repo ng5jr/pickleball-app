@@ -1,0 +1,427 @@
+.page {
+  padding: 30px 0 70px;
+}
+.back {
+  color: inherit;
+  font-size: 12px;
+  text-decoration: none;
+}
+.hero {
+  min-height: 170px;
+  padding: 30px 0;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--color-line);
+}
+.hero p {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.hero h1 {
+  margin: 8px 0;
+  font: 42px var(--font-display);
+}
+.hero span {
+  color: var(--color-muted);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.sessions {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.sessions h2,
+.bracketHeader h2,
+.lineupIntro h2 {
+  font: 26px var(--font-display);
+}
+.sessions article {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 1fr 160px 140px;
+  align-items: center;
+  border-top: 1px solid var(--color-line);
+  font-size: 12px;
+}
+.lineupSection {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.lineupIntro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.lineupIntro span {
+  color: var(--color-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.lineupIntro h2 {
+  margin: 5px 0;
+}
+.lineupIntro p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+.lineupEditor {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--color-line);
+  background: #f7f7f4;
+}
+.lineupEditor > article {
+  padding: 13px 0;
+  display: grid;
+  grid-template-columns: 100px 1fr 1fr;
+  gap: 16px;
+  border-bottom: 1px solid var(--color-line);
+}
+.lineupEditor fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  border: 0;
+}
+.lineupEditor legend {
+  margin-bottom: 5px;
+  color: var(--color-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.lineupEditor select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  background: white;
+}
+.lineupActions {
+  padding-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+.bracketSection {
+  padding-top: 34px;
+}
+.bracketHeader {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.bracketHeader span,
+.roundHeader span {
+  color: var(--color-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.bracketHeader h2 {
+  margin: 5px 0 0;
+}
+.bracketHeader p {
+  max-width: 340px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-align: right;
+}
+.bracketViewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--color-line);
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 94%), rgb(248 248 246 / 94%)),
+    radial-gradient(circle, rgb(28 28 28 / 10%) 1px, transparent 1px);
+  background-size:
+    auto,
+    16px 16px;
+  scrollbar-width: thin;
+}
+.bracketBoard {
+  position: relative;
+  min-width: max-content;
+  padding: 24px 30px 30px;
+  display: grid;
+  grid-auto-columns: 310px;
+  grid-auto-flow: column;
+  gap: 86px;
+}
+.roundColumn {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.roundHeader {
+  min-height: 58px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+.roundHeader h3 {
+  margin: 5px 0 0;
+  font: 22px var(--font-display);
+}
+.roundMatches {
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 24px;
+}
+.roundMatches article {
+  position: relative;
+  padding: 16px;
+  border: 1px solid #aeb4b7;
+  background: white;
+  box-shadow: 0 2px 0 rgb(28 28 28 / 5%);
+}
+.attendancePanel {
+  margin-top: 12px;
+  padding: 11px;
+  background: #f5f6f4;
+}
+.attendanceHeading,
+.attendanceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.attendanceHeading {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 10px;
+}
+.attendanceHeading span {
+  color: var(--color-muted);
+  font-size: 9px;
+}
+.attendanceRow {
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-line);
+}
+.attendanceRow:last-child {
+  border-bottom: 0;
+}
+.attendanceRow > span:first-child {
+  min-width: 0;
+  display: grid;
+}
+.attendanceRow small {
+  color: var(--color-muted);
+  font-size: 8px;
+  text-transform: uppercase;
+}
+.attendanceRow strong {
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attendanceActions {
+  display: flex;
+  gap: 5px;
+}
+.attendanceActions button,
+.presentButton {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #1c1c1c;
+  background: white;
+  font-size: 9px;
+  cursor: pointer;
+}
+.attendanceActions .noShowButton {
+  border-color: rgb(154 64 57 / 35%);
+  color: var(--color-error);
+}
+.presentButton {
+  border-color: rgb(23 100 61 / 28%);
+  background: #e7f4ec;
+  color: #17643d;
+}
+.attendanceActions button:disabled,
+.presentButton:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+.scoreForm button:disabled {
+  cursor: not-allowed;
+}
+.walkover {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  background: #f4ede3;
+  color: #74552d;
+  font-size: 10px;
+}
+.meritPanel {
+  margin-top: 14px;
+  padding: 14px;
+  border-top: 2px solid #af8d48;
+  background: linear-gradient(135deg, #f8f4e9, #fff 68%);
+}
+.meritIntro {
+  display: grid;
+  gap: 4px;
+}
+.meritIntro > span {
+  color: #8d6c2f;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.meritIntro > strong {
+  font: 18px var(--font-display);
+}
+.meritIntro p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+.awardedMerits {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.awardedMerits span {
+  padding: 5px 7px;
+  border: 1px solid rgb(141 108 47 / 25%);
+  background: white;
+  color: #6e5428;
+  font-size: 8px;
+}
+.meritForm {
+  margin-top: 12px;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 7px !important;
+}
+.meritForm select,
+.meritForm input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--color-line);
+  background: white;
+  font-size: 9px;
+}
+.meritForm input {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+.meritForm button {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+.roundMatches article > header,
+.team {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.roundMatches article > header {
+  padding-bottom: 12px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.matchSchedule {
+  display: block;
+  margin-top: 5px;
+  color: var(--color-muted);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.team {
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line);
+}
+.roundMatches form {
+  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.roundMatches input {
+  width: 54px;
+  min-height: 36px;
+  border: 1px solid var(--color-line);
+  text-align: center;
+}
+.startGamePanel {
+  margin-top: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid var(--color-line);
+  background: #f6f4ed;
+}
+.startGamePanel > div {
+  display: grid;
+  gap: 3px;
+}
+.startGamePanel b {
+  font-size: 10px;
+}
+.startGamePanel span {
+  color: var(--color-muted);
+  font-size: 8px;
+  line-height: 1.4;
+}
+.error,
+.success {
+  margin: 12px 0 0;
+  padding: 9px 10px;
+  font-size: 11px;
+}
+.error {
+  color: var(--color-error);
+  background: rgb(154 64 57 / 9%);
+}
+.success {
+  color: #17643d;
+  background: #e7f4ec;
+}
+@media (max-width: 700px) {
+  .lineupIntro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .lineupEditor > article {
+    grid-template-columns: 1fr;
+  }
+  .sessions article {
+    padding: 10px 0;
+    grid-template-columns: 1fr auto;
+    gap: 5px 12px;
+  }
+  .sessions article span:last-child {
+    grid-column: 1 / -1;
+  }
+  .bracketHeader {
+    align-items: start;
+    flex-direction: column;
+  }
+  .bracketHeader p {
+    text-align: left;
+  }
+  .bracketBoard {
+    padding-inline: 18px;
+    grid-auto-columns: 280px;
+    gap: 64px;
+  }
+}

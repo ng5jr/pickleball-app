@@ -7,6 +7,18 @@ export interface YachtSummary {
   name: string;
   code: string;
 }
+
+const DASHBOARD_FLEET_CACHE_TTL_MS = 60_000;
+const DASHBOARD_FLEET_CACHE_MAX_ENTRIES = 25;
+type DashboardFleet = {
+  yachts: YachtSummary[];
+  voyages: VoyageSummary[];
+  voyageCounts: Map<string, number>;
+};
+const dashboardFleetCache = new Map<
+  string,
+  { expiresAt: number; value: Promise<DashboardFleet> }
+>();
 export interface VoyageSummary {
   id: string;
   yachtId: string;
@@ -138,6 +150,114 @@ export async function listVoyages(
       ),
     )
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+
+export async function listYachtsAndVoyages(
+  session: AdminSession,
+): Promise<{ yachts: YachtSummary[]; voyages: VoyageSummary[] }> {
+  if (!session.yachtIds.length) return { yachts: [], voyages: [] };
+  const [yachtSnapshots, voyageSnapshot] = await Promise.all([
+    adminDb.getAll(
+      ...session.yachtIds.map((id) => adminDb.collection("yachts").doc(id)),
+    ),
+    adminDb
+      .collection("voyages")
+      .where("yachtId", "in", session.yachtIds)
+      .get(),
+  ]);
+  const yachts = yachtSnapshots
+    .filter((doc) => doc.exists)
+    .map((doc) => ({
+      id: doc.id,
+      name: String(doc.data()?.name),
+      code: String(doc.data()?.code),
+    }));
+  const yachtNames = new Map(yachts.map((yacht) => [yacht.id, yacht.name]));
+  const voyages = voyageSnapshot.docs
+    .map((doc) =>
+      mapVoyage(
+        doc.id,
+        doc.data(),
+        yachtNames.get(String(doc.data().yachtId)) ?? "Yacht",
+      ),
+    )
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return { yachts, voyages };
+}
+
+export async function listDashboardFleet(
+  session: AdminSession,
+  today: string,
+): Promise<DashboardFleet> {
+  if (!session.yachtIds.length)
+    return { yachts: [], voyages: [], voyageCounts: new Map() };
+  const cacheKey = `${[...session.yachtIds].sort().join(",")}:${today}`;
+  const now = Date.now();
+  const cached = dashboardFleetCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) return cached.value;
+  if (cached) dashboardFleetCache.delete(cacheKey);
+  const value = loadDashboardFleet(session, today);
+  dashboardFleetCache.set(cacheKey, {
+    expiresAt: now + DASHBOARD_FLEET_CACHE_TTL_MS,
+    value,
+  });
+  while (dashboardFleetCache.size > DASHBOARD_FLEET_CACHE_MAX_ENTRIES) {
+    const oldestKey = dashboardFleetCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    dashboardFleetCache.delete(oldestKey);
+  }
+  value.catch(() => dashboardFleetCache.delete(cacheKey));
+  return value;
+}
+
+async function loadDashboardFleet(
+  session: AdminSession,
+  today: string,
+): Promise<DashboardFleet> {
+  const [yachtSnapshots, voyageSnapshot, ...countSnapshots] =
+    await Promise.all([
+      adminDb.getAll(
+        ...session.yachtIds.map((id) => adminDb.collection("yachts").doc(id)),
+      ),
+      adminDb
+        .collection("voyages")
+        .where("endDate", ">=", today)
+        .get(),
+      ...session.yachtIds.map((id) =>
+        adminDb
+          .collection("voyages")
+          .where("yachtId", "==", id)
+          .count()
+          .get(),
+      ),
+    ]);
+  const yachts = yachtSnapshots
+    .filter((doc) => doc.exists)
+    .map((doc) => ({
+      id: doc.id,
+      name: String(doc.data()?.name),
+      code: String(doc.data()?.code),
+    }));
+  const yachtNames = new Map(yachts.map((yacht) => [yacht.id, yacht.name]));
+  return {
+    yachts,
+    voyages: voyageSnapshot.docs
+      .filter((doc) => session.yachtIds.includes(String(doc.data().yachtId)))
+      .map((doc) =>
+        mapVoyage(
+          doc.id,
+          doc.data(),
+          yachtNames.get(String(doc.data().yachtId)) ?? "Yacht",
+        ),
+      )
+      .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    voyageCounts: new Map(
+      session.yachtIds.map((id, index) => [
+        id,
+        countSnapshots[index]?.data().count ?? 0,
+      ]),
+    ),
+  };
 }
 
 export async function getVoyage(

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef } from "react";
 import styles from "./ConfirmationModal.module.css";
+import Button from "./Button";
 
 export interface ConfirmationModalProps {
   open: boolean;
@@ -94,22 +95,21 @@ export default function ConfirmationModal({
           </div>
         )}
         <div className={styles.actions}>
-          <button
+          <Button
             ref={cancelRef}
-            type="button"
+            variant="secondary"
             onClick={onCancel}
             disabled={loading}
           >
             {cancelLabel}
-          </button>
-          <button
-            className={destructive ? styles.destructive : styles.primary}
-            type="button"
+          </Button>
+          <Button
+            variant={destructive ? "destructive" : "primary"}
             onClick={onConfirm}
             disabled={loading}
           >
             {loading ? "Please wait…" : confirmLabel}
-          </button>
+          </Button>
         </div>
       </section>
     </div>

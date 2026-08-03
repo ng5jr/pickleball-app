@@ -11,12 +11,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button {
+  appearance: none;
+  border-radius: 0;
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
 button:disabled {
   cursor: not-allowed;
+  filter: saturate(0.55);
+  opacity: 0.56;
 }
 .app {
   height: 100vh;
@@ -92,7 +96,9 @@ aside nav button,
   color: rgb(255 255 255 / 76%);
   font-size: 12px;
 }
-aside nav button:hover,
+aside nav button:hover {
+  color: white;
+}
 aside nav button.active {
   background: rgb(255 255 255 / 11%);
   color: white;
@@ -554,19 +560,10 @@ a:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
-button:disabled,
 button[aria-disabled="true"] {
-  background: #e7e7e7 !important;
-  border-color: #d1d1d1 !important;
-  color: #8a8a8a !important;
-  cursor: not-allowed !important;
-  opacity: 1;
-  box-shadow: none !important;
-}
-
-button:disabled svg,
-button[aria-disabled="true"] svg {
-  opacity: 0.5;
+  cursor: not-allowed;
+  filter: saturate(0.55);
+  opacity: 0.56;
 }
 @media (max-width: 1150px) {
   .app {

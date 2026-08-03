@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { adminDb } from "../../../../../lib/firebase-admin";
 import { getAdminSession } from "../../../../../lib/session";
 import { isWithinActivityWindow } from "../../../../../lib/activity-times";
+import { slotsOverlap, tournamentSlots } from "../../../../../lib/court-schedule";
 
 const activityTypes = [
   "competitive_doubles",
@@ -47,11 +48,7 @@ export async function POST(
   const data = body as Record<string, unknown>;
   const voyageDayId = text(data, "voyageDayId"),
     activityType = text(data, "activityType"),
-    competitionFormat =
-      activityType.startsWith("competitive_") &&
-      text(data, "competitionFormat") === "tournament"
-        ? "tournament"
-        : "game",
+    competitionFormat = "game",
     startTime = text(data, "startTime"),
     endTime = text(data, "endTime");
   const location = text(data, "location"),
@@ -60,9 +57,7 @@ export async function POST(
     imageUrl = "";
   const minimumPlayers = Number(data.minimumPlayers),
     capacity =
-      competitionFormat === "tournament"
-        ? Number(data.capacity)
-        : activityType === "competitive_singles"
+      activityType === "competitive_singles"
           ? 2
           : 4;
   if (
@@ -85,7 +80,7 @@ export async function POST(
       { status: 400 },
     );
   if (
-    minimumPlayers < 1 ||
+    minimumPlayers < (activityType === "competitive_singles" ? 2 : 4) ||
     capacity < (activityType === "competitive_singles" ? 2 : 4) ||
     capacity > 100
   )
@@ -147,9 +142,10 @@ export async function POST(
   };
   try {
     await adminDb.runTransaction(async (transaction) => {
-      const sameDay = await transaction.get(
-        adminDb.collection("events").where("voyageDayId", "==", voyageDayId),
-      );
+      const [sameDay, tournaments] = await Promise.all([
+        transaction.get(adminDb.collection("events").where("voyageDayId", "==", voyageDayId)),
+        transaction.get(adminDb.collection("tournaments").where("voyageId", "==", id)),
+      ]);
       const overlap = sameDay.docs.some((event) => {
         const current = event.data(),
           existing = current.hasPendingChanges
@@ -161,6 +157,9 @@ export async function POST(
         );
       });
       if (overlap) throw new Error("OVERLAP");
+      const slot = { voyageDayId, startTime, endTime };
+      if (tournaments.docs.some((doc) => doc.data().status !== "cancelled" && tournamentSlots(doc.data()).some((session) => slotsOverlap(slot, session))))
+        throw new Error("OVERLAP");
       transaction.create(eventRef, record);
       transaction.create(auditRef, {
         actorType: "admin",
@@ -179,7 +178,7 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            "This time overlaps another activity on the same day. Only one court is available.",
+            "This time overlaps another activity or tournament session on the same day. Only one court is available.",
         },
         { status: 409 },
       );

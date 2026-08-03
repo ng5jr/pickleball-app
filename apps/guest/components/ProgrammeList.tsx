@@ -1,14 +1,17 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { GuestEvent } from "../lib/guest-data";
+import { startNavigation } from "@rcyc/design-system/navigation-loading";
+import type { GuestEvent, GuestTournamentSession } from "../lib/guest-data";
 import ArrowIcon from "./ArrowIcon";
 
 export default function ProgrammeList({
   events,
+  tournamentSessions,
   days,
 }: {
   events: GuestEvent[];
+  tournamentSessions: GuestTournamentSession[];
   days: {
     id: string;
     calendarDate: string;
@@ -18,10 +21,13 @@ export default function ProgrammeList({
 }) {
   const router = useRouter(),
     [selected, setSelected] = useState(days[0]?.calendarDate ?? "");
-  const visible = events.filter((event) => event.calendarDate === selected);
+  const visible = [
+    ...events.filter((event) => event.calendarDate === selected).map((event) => ({ kind: "activity" as const, item: event })),
+    ...tournamentSessions.filter((session) => session.calendarDate === selected).map((session) => ({ kind: "tournament" as const, item: session })),
+  ].sort((left, right) => left.item.startTime.localeCompare(right.item.startTime));
   return (
     <>
-      <div className="dayRail" role="tablist">
+      <div className="dayRail" role="tablist" data-no-swipe-nav="true">
         {days.map((day) => {
           const date = new Date(`${day.calendarDate}T00:00:00`);
           return (
@@ -41,9 +47,49 @@ export default function ProgrammeList({
       </div>
       <div className="eventList">
         {visible.length ? (
-          visible.map((event) => {
+          visible.map((entry) => {
+            if (entry.kind === "tournament") {
+              const session = entry.item;
+              const stateLabel = session.status === "published"
+                ? "Registration open"
+                : session.status === "registration_closed"
+                  ? "Registration closed"
+                  : session.status === "bracket_ready"
+                    ? "Bracket ready"
+                    : session.status === "in_progress"
+                      ? "Live now"
+                      : "Completed";
+              return (
+                <article
+                  className={`eventCard tournamentSessionCard eventCard--${session.status}`}
+                  key={session.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => { startNavigation("Opening tournament…"); router.push(`/tournaments/${session.tournamentId}`); }}
+                  onKeyDown={(key) => {
+                    if (key.key === "Enter" || key.key === " ") {
+                      startNavigation("Opening tournament…");
+                      router.push(`/tournaments/${session.tournamentId}`);
+                    }
+                  }}
+                >
+                  <div className="eventTime"><strong>{session.startTime}</strong><span>{session.endTime}</span></div>
+                  <div className="eventCopy">
+                    <div className="chips">
+                      <span>{session.activityType === "competitive_singles" ? "Singles tournament" : "Doubles tournament"}</span>
+                      <span>{session.stageLabel}</span>
+                      <span className={`eventStateBadge eventStateBadge--${session.status}`}>{session.status === "in_progress" && <i aria-hidden="true" />}{stateLabel}</span>
+                    </div>
+                    <h2>{session.tournamentName}</h2>
+                    <p>{session.location} · Tournament court reserved</p>
+                    <small>{session.status === "published" ? `${Math.max(0, session.capacity - session.registered)} places remaining` : stateLabel}</small>
+                  </div>
+                  <ArrowIcon className="eventOpenArrow" size={21} />
+                </article>
+              );
+            }
+            const event = entry.item;
             const joined = event.registrationStatus === "registered",
-              waitlisted = event.registrationStatus === "waitlisted",
               registrationOpen = event.status === "published",
               stateLabel = registrationOpen
                 ? "Open"
@@ -58,10 +104,12 @@ export default function ProgrammeList({
                 key={event.id}
                 role="link"
                 tabIndex={0}
-                onClick={() => router.push(`/activities/${event.id}`)}
+                onClick={() => { startNavigation("Opening activity…"); router.push(`/activities/${event.id}`); }}
                 onKeyDown={(key) => {
-                  if (key.key === "Enter" || key.key === " ")
+                  if (key.key === "Enter" || key.key === " ") {
+                    startNavigation("Opening activity…");
                     router.push(`/activities/${event.id}`);
+                  }
                 }}
               >
                 <div className="eventTime">
@@ -91,13 +139,11 @@ export default function ProgrammeList({
                   <p>{event.location}</p>
                   {registrationOpen && (
                     <small>
-                      {waitlisted
-                        ? `Waitlist · position ${event.waitlistPosition}`
-                        : joined
-                          ? "Place confirmed"
-                          : event.registered >= event.capacity
-                            ? "Waitlist available"
-                            : `${event.capacity - event.registered} places remaining`}
+                      {joined
+                        ? "Place confirmed"
+                        : event.registered >= event.capacity
+                          ? "Activity full"
+                          : `${event.capacity - event.registered} places remaining`}
                     </small>
                   )}
                   {event.status === "in_progress" && (

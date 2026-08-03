@@ -6,6 +6,9 @@ import ArrowIcon from "../../../../components/ArrowIcon";
 import ConfirmationModal from "../../../../components/ConfirmationModal";
 import SignOutButton from "../../../../components/SignOutButton";
 import AdminNav from "../../../../components/AdminNav";
+import QuarterHourSelect from "../../../../components/QuarterHourSelect";
+import Button from "../../../../components/Button";
+import ModalCloseButton from "../../../../components/ModalCloseButton";
 import type { AdminSession } from "../../../../lib/session";
 import type {
   ActivitySummary,
@@ -77,7 +80,10 @@ export default function ProgrammeView({
     [selectedActivityType, setSelectedActivityType] = useState<
       "competitive_doubles" | "open_doubles"
       | "competitive_singles"
-    >("competitive_doubles");
+    >("competitive_doubles"),
+    [selectedCompetitionFormat, setSelectedCompetitionFormat] = useState<
+      "game" | "tournament"
+    >("game");
   const [saving, setSaving] = useState(false),
     [error, setError] = useState("");
   const [programmeBusy, setProgrammeBusy] = useState(false),
@@ -114,6 +120,7 @@ export default function ProgrammeView({
     setSelectedStartTime(nextStart);
     setSelectedEndTime(nextEnd);
     setSelectedActivityType(activity?.activityType ?? "competitive_doubles");
+    setSelectedCompetitionFormat("game");
     setError("");
     setDialog(true);
   }
@@ -245,7 +252,9 @@ export default function ProgrammeView({
   );
   const hasPendingChanges = initialActivities.some(
     (activity) =>
-      activity.status === "scheduled" || activity.hasPendingChanges,
+      activity.status === "draft" ||
+      activity.status === "scheduled" ||
+      activity.hasPendingChanges,
   );
   return (
     <div className={shell.app}>
@@ -359,11 +368,14 @@ export default function ProgrammeView({
                       <p>{day.location}</p>
                     </div>
                     {voyage.programmeStatus !== "completed" && (
-                      <button
+                      <Button variant="add"
                         onClick={() => open(undefined, day.id)}
                       >
-                        + Add activity
-                      </button>
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M10 4v12M4 10h12" />
+                        </svg>
+                        Add activity
+                      </Button>
                     )}
                   </div>
                   {activities.length ? (
@@ -483,9 +495,15 @@ export default function ProgrammeView({
                     <div className={styles.empty}>
                       <span>No activities scheduled</span>
                       {voyage.programmeStatus !== "completed" && (
-                        <button onClick={() => open(undefined, day.id)}>
-                          Add the first activity <ArrowIcon />
-                        </button>
+                        <Button
+                          variant="add"
+                          onClick={() => open(undefined, day.id)}
+                        >
+                          <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M10 4v12M4 10h12" />
+                          </svg>
+                          Add activity
+                        </Button>
                       )}
                     </div>
                   )}
@@ -516,9 +534,7 @@ export default function ProgrammeView({
                   {editing ? "Edit activity" : "New activity"}
                 </h2>
               </div>
-              <button onClick={() => setDialog(false)} aria-label="Close">
-                ×
-              </button>
+              <ModalCloseButton onClick={() => setDialog(false)} />
             </div>
             <form onSubmit={save}>
               <label className={styles.wide}>
@@ -526,14 +542,15 @@ export default function ProgrammeView({
                 <select
                   name="activityType"
                   value={selectedActivityType}
-                  onChange={(event) =>
-                    setSelectedActivityType(
-                      event.target.value as
+                  onChange={(event) => {
+                    const next = event.target.value as
                         | "competitive_doubles"
                         | "competitive_singles"
-                        | "open_doubles",
-                    )
-                  }
+                        | "open_doubles";
+                    setSelectedActivityType(next);
+                    if (next === "open_doubles")
+                      setSelectedCompetitionFormat("game");
+                  }}
                   required
                 >
                   <option value="competitive_doubles">
@@ -545,20 +562,7 @@ export default function ProgrammeView({
                   <option value="open_doubles">Open Play - Doubles</option>
                 </select>
               </label>
-              {selectedActivityType.startsWith("competitive_") && (
-                <label className={styles.wide}>
-                  Competitive format
-                  <select
-                    name="competitionFormat"
-                    defaultValue={editing?.competitionFormat ?? "game"}
-                  >
-                    <option value="game">Competitive Game · one match</option>
-                    <option value="tournament">
-                      Tournament · multiple bracket matches
-                    </option>
-                  </select>
-                </label>
-              )}
+              <input type="hidden" name="competitionFormat" value="game" />
               <label className={styles.wide}>
                 Voyage day
                 <select
@@ -584,69 +588,78 @@ export default function ProgrammeView({
               </label>
               <label>
                 Start time
-                <select
+                <QuarterHourSelect
                   name="startTime"
                   value={selectedStartTime}
-                  onChange={(event) => {
-                    const nextStart = event.target.value;
+                  options={timeOptions.slice(0, -1)}
+                  onChange={(nextStart) => {
                     setSelectedStartTime(nextStart);
                     if (selectedEndTime <= nextStart)
                       setSelectedEndTime(
                         timeOptions.find((time) => time > nextStart) ?? "",
                       );
                   }}
-                  required
-                >
-                  {timeOptions.slice(0, -1).map((time) => (
-                    <option value={time} key={time}>{time}</option>
-                  ))}
-                </select>
+                />
               </label>
               <label>
                 End time
-                <select
+                <QuarterHourSelect
                   name="endTime"
                   value={selectedEndTime}
-                  onChange={(event) => setSelectedEndTime(event.target.value)}
+                  options={endTimeOptions}
+                  onChange={setSelectedEndTime}
                   disabled={!endTimeOptions.length}
-                  required
-                >
-                  {endTimeOptions.map((time) => (
-                    <option value={time} key={time}>{time}</option>
-                  ))}
-                </select>
+                />
               </label>
               <label>
                 Minimum players
                 <input
-                  key={`${editing?.id ?? "new"}-${selectedActivityType}-minimum`}
+                  key={`${editing?.id ?? "new"}-${selectedActivityType}-${selectedCompetitionFormat}-minimum`}
                   name="minimumPlayers"
                   type="number"
-                  max={playerCapacity(selectedActivityType)}
-                  min="1"
-                  defaultValue={Math.min(
-                    editing?.minimumPlayers ?? 1,
-                    playerCapacity(selectedActivityType),
-                  )}
+                  max={
+                    selectedCompetitionFormat === "tournament"
+                      ? 100
+                      : playerCapacity(selectedActivityType)
+                  }
+                  min={playerCapacity(selectedActivityType)}
+                  defaultValue={
+                    selectedCompetitionFormat === "tournament" &&
+                    editing?.competitionFormat === "tournament"
+                      ? Math.max(
+                          editing.minimumPlayers,
+                          playerCapacity(selectedActivityType),
+                        )
+                      : playerCapacity(selectedActivityType)
+                  }
+                  readOnly={selectedCompetitionFormat !== "tournament"}
                   required
                 />
+                <small>Required to form a complete match</small>
               </label>
               <label>
                 Maximum players
                 <input
-                  key={`${editing?.id ?? "new"}-${selectedActivityType}-capacity`}
+                  key={`${editing?.id ?? "new"}-${selectedActivityType}-${selectedCompetitionFormat}-capacity`}
                   name="capacity"
                   type="number"
-                  value={playerCapacity(selectedActivityType)}
-                  readOnly
+                  min={playerCapacity(selectedActivityType)}
+                  max="100"
+                  defaultValue={
+                    selectedCompetitionFormat === "tournament"
+                      ? editing?.competitionFormat === "tournament"
+                        ? editing.capacity
+                        : 16
+                      : playerCapacity(selectedActivityType)
+                  }
+                  readOnly={selectedCompetitionFormat !== "tournament"}
                   aria-describedby="capacity-help"
                   required
                 />
                 <small id="capacity-help">
-                  Fixed for{" "}
-                  {selectedActivityType === "competitive_singles"
-                    ? "singles"
-                    : "doubles"}
+                  {selectedCompetitionFormat === "tournament"
+                    ? "Tournament registration limit"
+                    : `Fixed for ${selectedActivityType === "competitive_singles" ? "singles" : "doubles"}`}
                 </small>
               </label>
               <label className={styles.wide}>

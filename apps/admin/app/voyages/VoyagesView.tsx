@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { startNavigation } from "@rcyc/design-system/navigation-loading";
 import type { AdminSession } from "../../lib/session";
 import type { VoyageSummary, YachtSummary } from "../../lib/voyages";
 import ConfirmationModal from "../../components/ConfirmationModal";
@@ -32,6 +33,15 @@ type ImportPreview = {
   voyages: number;
   newVoyages: number;
   updatedVoyages: number;
+  unchangedVoyages: number;
+  protectedVoyages: number;
+  conflicts: {
+    voyageId: string;
+    voyageNumber: string;
+    yachtId: string;
+    name: string;
+    changes: string[];
+  }[];
   days: number;
   portDays: number;
   seaDays: number;
@@ -40,6 +50,150 @@ type ImportPreview = {
   yachts: { id: string; voyages: number }[];
   warnings: string[];
 };
+type VoyageGroupKey = "previous" | "active" | "future";
+
+function ImportSuccessModal({
+  result,
+  onClose,
+}: {
+  result: ImportPreview | null;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!result) return;
+    closeRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "Tab" && dialogRef.current) {
+        const controls = Array.from(
+          dialogRef.current.querySelectorAll<HTMLButtonElement>(
+            "button:not([disabled])",
+          ),
+        );
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [result, onClose]);
+
+  if (!result) return null;
+
+  return (
+    <div
+      className={`${styles.backdrop} ${styles.resultBackdrop}`}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        ref={dialogRef}
+        className={styles.resultDialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <button
+          className={styles.resultClose}
+          aria-label="Close import summary"
+          onClick={onClose}
+        >
+          ×
+        </button>
+        <div className={styles.resultHero}>
+          <span className={styles.resultMark} aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <path d="m8 17 5 5L24 10" />
+            </svg>
+          </span>
+          <div>
+            <p>IMPORT COMPLETE</p>
+            <h2 id={titleId}>Fleet itinerary updated</h2>
+            <span>
+              The workbook was processed successfully. Your voyage list is now
+              up to date.
+            </span>
+          </div>
+        </div>
+
+        <div className={styles.resultMetrics} aria-label="Import results">
+          <div>
+            <strong>{result.newVoyages}</strong>
+            <span>Created</span>
+          </div>
+          <div>
+            <strong>{result.updatedVoyages}</strong>
+            <span>Updated</span>
+          </div>
+          <div>
+            <strong>{result.unchangedVoyages}</strong>
+            <span>Unchanged</span>
+          </div>
+        </div>
+
+        <div className={styles.resultCoverage}>
+          <div>
+            <span>Coverage</span>
+            <strong>
+              {result.dateFrom} → {result.dateTo}
+            </strong>
+          </div>
+          <div>
+            <span>Source</span>
+            <strong>
+              {result.sourceRows.toLocaleString()} rows ·{" "}
+              {result.days.toLocaleString()} voyage days
+            </strong>
+          </div>
+        </div>
+
+        {result.protectedVoyages > 0 && (
+          <div className={styles.resultProtected}>
+            <span aria-hidden="true">!</span>
+            <div>
+              <strong>
+                {result.protectedVoyages} voyage
+                {result.protectedVoyages === 1 ? " was" : "s were"} protected
+              </strong>
+              <p>
+                Existing activities were preserved for voyage
+                {result.protectedVoyages === 1 ? " " : "s "}
+                {result.conflicts
+                  .map((conflict) => conflict.voyageNumber)
+                  .join(", ")}
+                .
+              </p>
+            </div>
+          </div>
+        )}
+
+        <footer className={styles.resultFooter}>
+          <span>{result.sheetName} sheet imported</span>
+          <button ref={closeRef} onClick={onClose}>
+            View voyages
+          </button>
+        </footer>
+      </section>
+    </div>
+  );
+}
 
 export default function VoyagesView({
   session,
@@ -60,6 +214,7 @@ export default function VoyagesView({
   const [previewing, setPreviewing] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState("");
+  const [lastImport, setLastImport] = useState<ImportPreview | null>(null);
   const [listError, setListError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<VoyageSummary | null>(
@@ -69,6 +224,17 @@ export default function VoyagesView({
   const [resetText, setResetText] = useState("");
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState("");
+  const [openGroups, setOpenGroups] = useState<Record<VoyageGroupKey, boolean>>(
+    {
+      previous: false,
+      active: true,
+      future: false,
+    },
+  );
+  const today = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }, []);
   const visible = useMemo(
     () =>
       selectedYacht === "all"
@@ -76,6 +242,22 @@ export default function VoyagesView({
         : initialVoyages.filter((voyage) => voyage.yachtId === selectedYacht),
     [initialVoyages, selectedYacht],
   );
+  const voyageGroups = useMemo(
+    () => ({
+      previous: visible
+        .filter((voyage) => voyage.endDate < today)
+        .sort((a, b) => b.endDate.localeCompare(a.endDate)),
+      active: visible.filter(
+        (voyage) => voyage.startDate <= today && voyage.endDate >= today,
+      ),
+      future: visible.filter((voyage) => voyage.startDate > today),
+    }),
+    [today, visible],
+  );
+  function selectYacht(yachtId: string) {
+    setSelectedYacht(yachtId);
+    setOpenGroups({ previous: false, active: true, future: false });
+  }
   async function previewImport(file: File) {
     setSelectedFile(file);
     setPreview(null);
@@ -118,6 +300,7 @@ export default function VoyagesView({
       setImporting(false);
       return;
     }
+    setLastImport(result.imported ?? null);
     setImportDialog(false);
     setSelectedFile(null);
     setPreview(null);
@@ -160,6 +343,73 @@ export default function VoyagesView({
     setResetText("");
     setResetting(false);
     router.refresh();
+  }
+  function renderVoyage(voyage: VoyageSummary) {
+    return (
+      <article key={voyage.id}>
+        <div>
+          <small>{voyage.voyageNumber}</small>
+          <h2>{voyage.name}</h2>
+        </div>
+        <b>{voyage.yachtName}</b>
+        <div className={styles.dates}>
+          <strong>
+            {new Date(`${voyage.startDate}T00:00:00`).toLocaleDateString(
+              "en-GB",
+              { day: "2-digit", month: "short" },
+            )}
+          </strong>
+          <span>—</span>
+          <strong>
+            {new Date(`${voyage.endDate}T00:00:00`).toLocaleDateString(
+              "en-GB",
+              { day: "2-digit", month: "short", year: "numeric" },
+            )}
+          </strong>
+        </div>
+        <span className={styles.status}>
+          ●{" "}
+          {voyage.programmeStatus === "completed"
+            ? "Completed"
+            : voyage.programmeStatus === "published"
+              ? "Published"
+              : "Planned"}
+        </span>
+        <div className={styles.rowActions}>
+          {session.role === "fleet_admin" &&
+            voyage.programmeStatus !== "completed" && (
+              <button
+                className={styles.deleteAction}
+                onClick={() => {
+                  setListError("");
+                  setPendingDelete(voyage);
+                }}
+                disabled={deletingId === voyage.id}
+                aria-label={
+                  deletingId === voyage.id
+                    ? `Deleting ${voyage.name}`
+                    : `Delete ${voyage.name}`
+                }
+                title="Delete voyage"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                </svg>
+              </button>
+            )}
+          <button
+            className={styles.openAction}
+            onClick={() => {
+              startNavigation("Opening voyage details…");
+              router.push(`/voyages/${voyage.id}`);
+            }}
+            aria-label={`Open ${voyage.name}`}
+          >
+            <ArrowIcon size={22} />
+          </button>
+        </div>
+      </article>
+    );
   }
   return (
     <div className={styles.app}>
@@ -214,7 +464,7 @@ export default function VoyagesView({
             </div>
             {session.role === "fleet_admin" && (
               <button onClick={() => setImportDialog(true)}>
-                ↑ Import itinerary
+                Import itinerary
               </button>
             )}
           </section>
@@ -224,7 +474,7 @@ export default function VoyagesView({
                 <button
                   role="tab"
                   aria-selected={selectedYacht === "all"}
-                  onClick={() => setSelectedYacht("all")}
+                  onClick={() => selectYacht("all")}
                 >
                   All yachts
                 </button>
@@ -234,7 +484,7 @@ export default function VoyagesView({
                   key={yacht.id}
                   role="tab"
                   aria-selected={selectedYacht === yacht.id}
-                  onClick={() => setSelectedYacht(yacht.id)}
+                  onClick={() => selectYacht(yacht.id)}
                 >
                   {yacht.name}
                 </button>
@@ -245,72 +495,71 @@ export default function VoyagesView({
             </span>
           </section>
           <section className={styles.list} aria-label="Voyages">
-            <div className={styles.labels}>
-              <span>VOYAGE</span>
-              <span>YACHT</span>
-              <span>DATES</span>
-              <span>STATUS</span>
-              <span>ACTIONS</span>
-            </div>
             {visible.length ? (
-              visible.map((voyage) => (
-                <article key={voyage.id}>
-                  <div>
-                    <small>{voyage.voyageNumber}</small>
-                    <h2>{voyage.name}</h2>
-                  </div>
-                  <b>{voyage.yachtName}</b>
-                  <div className={styles.dates}>
-                    <strong>
-                      {new Date(
-                        `${voyage.startDate}T00:00:00`,
-                      ).toLocaleDateString("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                      })}
-                    </strong>
-                    <span>—</span>
-                    <strong>
-                      {new Date(
-                        `${voyage.endDate}T00:00:00`,
-                      ).toLocaleDateString("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </strong>
-                  </div>
-                  <span className={styles.status}>
-                    ●{" "}
-                    {voyage.programmeStatus === "completed"
-                      ? "Completed"
-                      : voyage.programmeStatus === "published"
-                        ? "Published"
-                        : "Planned"}
-                  </span>
-                  <div className={styles.rowActions}>
-                    {voyage.programmeStatus !== "completed" && (
+              <div className={styles.voyageGroups}>
+                {(["previous", "active", "future"] as const).map((key) => {
+                  const labels = {
+                      previous: "Previous Voyages",
+                      active: "Active Voyages",
+                      future: "Future Voyages",
+                    },
+                    voyages = voyageGroups[key],
+                    open = openGroups[key],
+                    panelId = `voyage-group-${key}`;
+                  return (
+                    <section className={styles.voyageGroup} key={key}>
                       <button
-                        className={styles.deleteAction}
-                        onClick={() => {
-                          setListError("");
-                          setPendingDelete(voyage);
-                        }}
-                        disabled={deletingId === voyage.id}
+                        className={styles.groupTrigger}
+                        aria-expanded={open}
+                        aria-controls={panelId}
+                        onClick={() =>
+                          setOpenGroups((current) => ({
+                            ...current,
+                            [key]: !current[key],
+                          }))
+                        }
                       >
-                        {deletingId === voyage.id ? "Deleting…" : "Delete"}
+                        <span>
+                          <span>
+                            <b>{labels[key]}</b>
+                            <em>
+                              {key === "previous"
+                                ? "Ended before today"
+                                : key === "active"
+                                  ? "Sailing today"
+                                  : "Starts after today"}
+                            </em>
+                          </span>
+                          <small>{voyages.length}</small>
+                        </span>
+                        <svg viewBox="0 0 12 8" aria-hidden="true">
+                          <path d="m1 1 5 5 5-5" />
+                        </svg>
                       </button>
-                    )}
-                    <button
-                      className={styles.openAction}
-                      onClick={() => router.push(`/voyages/${voyage.id}`)}
-                      aria-label={`Open ${voyage.name}`}
-                    >
-                      <ArrowIcon size={22} />
-                    </button>
-                  </div>
-                </article>
-              ))
+                      {open && (
+                        <div id={panelId} className={styles.groupPanel}>
+                          {voyages.length ? (
+                            <>
+                              <div className={styles.labels}>
+                                <span>VOYAGE</span>
+                                <span>YACHT</span>
+                                <span>DATES</span>
+                                <span>STATUS</span>
+                                <span>ACTIONS</span>
+                              </div>
+                              {voyages.map(renderVoyage)}
+                            </>
+                          ) : (
+                            <p className={styles.emptyGroup}>
+                              No {labels[key].toLowerCase()} for this yacht.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
             ) : (
               <div className={styles.empty}>
                 <p>No sailings yet</p>
@@ -370,6 +619,7 @@ export default function VoyagesView({
                 <h2 id="import-title">Import voyages</h2>
               </div>
               <button
+                type="button"
                 disabled={previewing || importing}
                 onClick={() => setImportDialog(false)}
                 aria-label="Close"
@@ -428,12 +678,12 @@ export default function VoyagesView({
                       <span>Updates</span>
                     </div>
                     <div>
-                      <strong>{preview.portDays}</strong>
-                      <span>Port days</span>
+                      <strong>{preview.unchangedVoyages}</strong>
+                      <span>Unchanged</span>
                     </div>
                     <div>
-                      <strong>{preview.seaDays}</strong>
-                      <span>Sea days</span>
+                      <strong>{preview.protectedVoyages}</strong>
+                      <span>Protected</span>
                     </div>
                   </div>
                   <div className={styles.importRange}>
@@ -446,6 +696,32 @@ export default function VoyagesView({
                       {preview.days.toLocaleString()} merged voyage days
                     </small>
                   </div>
+                  {preview.conflicts.length > 0 && (
+                    <div className={styles.importConflicts}>
+                      <b>
+                        {preview.conflicts.length} changed voyage
+                        {preview.conflicts.length === 1 ? " is" : "s are"}{" "}
+                        protected
+                      </b>
+                      <p>
+                        These voyages will not be changed because activities
+                        already exist.
+                      </p>
+                      {preview.conflicts.map((conflict) => (
+                        <div key={conflict.voyageId}>
+                          <strong>
+                            {conflict.voyageNumber} · {conflict.name}
+                          </strong>
+                          <span>
+                            {conflict.changes.slice(0, 5).join(" · ")}
+                            {conflict.changes.length > 5
+                              ? ` · +${conflict.changes.length - 5} more`
+                              : ""}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {preview.warnings.length > 0 && (
                     <div className={styles.importWarnings}>
                       <b>{preview.warnings.length} import warnings</b>
@@ -470,16 +746,21 @@ export default function VoyagesView({
                   Cancel
                 </button>
                 <button
+                  type="button"
                   disabled={!preview || previewing || importing}
                   onClick={importItinerary}
                 >
-                  {importing ? "Importing fleet…" : "Import itinerary"}
+                  {importing ? "Importing fleet…" : "Import safe changes"}
                 </button>
               </div>
             </div>
           </section>
         </div>
       )}
+      <ImportSuccessModal
+        result={lastImport}
+        onClose={() => setLastImport(null)}
+      />
       <ConfirmationModal
         open={Boolean(pendingDelete)}
         eyebrow="DELETE VOYAGE"

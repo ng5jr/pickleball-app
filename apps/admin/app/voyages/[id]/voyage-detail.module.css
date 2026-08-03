@@ -63,7 +63,9 @@
   stroke: currentColor;
   stroke-width: 1.35;
 }
-.app aside nav a:hover,
+.app aside nav a:hover {
+  color: white;
+}
 .app aside nav .active {
   color: white;
   background: rgb(255 255 255 / 8%);
@@ -157,7 +159,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: clamp(32px, 4vw, 64px);
   border-bottom: 1px solid var(--color-line);
+}
+.hero > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 .hero p {
   font-size: 9px;
@@ -173,6 +180,7 @@
   font-weight: 400;
 }
 .hero dl {
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
   margin: 0;
@@ -197,20 +205,12 @@
   margin-top: 5px;
 }
 .voyageActions {
-  display: grid;
-  gap: 8px;
-  margin-left: 20px;
-}
-.voyageActions button {
-  min-width: 112px;
-  height: 34px;
-  border: 1px solid var(--color-brand-dark);
-  background: white;
-  font-size: 9px;
-}
-.voyageActions button:last-child {
-  color: var(--color-error);
-  border-color: currentColor;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .progress {
   min-height: 90px;
@@ -266,59 +266,6 @@
   align-items: center;
   gap: 8px;
 }
-.schedulerBar {
-  min-height: 62px;
-  padding: 12px 18px;
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) auto auto;
-  gap: 24px;
-  align-items: center;
-  background: var(--color-brand-primary);
-  border-bottom: 1px solid var(--color-line);
-}
-.schedulerBar > div:first-child {
-  display: grid;
-  gap: 4px;
-}
-.schedulerBar > div:first-child span {
-  font-size: 8px;
-  letter-spacing: 0.15em;
-}
-.schedulerBar strong {
-  font-size: 11px;
-}
-.schedulerBar > button {
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--color-brand-dark);
-  background: var(--color-brand-dark);
-  color: white;
-  font-size: 10px;
-}
-.schedulerBar > button:disabled {
-  opacity: 0.45;
-}
-.schedulerLegend {
-  display: flex;
-  gap: 15px;
-  font-size: 9px;
-}
-.schedulerLegend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.schedulerLegend i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-.draftDot {
-  background: #a89059;
-}
-.publishedDot {
-  background: #54705b;
-}
 .programmeError {
   padding: 11px 16px;
   background: rgb(154 64 57 / 10%);
@@ -330,10 +277,32 @@
 }
 .sectionHead {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  padding-bottom: 14px;
+  gap: 32px;
+  padding: 24px 18px 18px;
   border-bottom: 1px solid var(--color-line);
+}
+.sectionTitle {
+  display: grid;
+  gap: 3px;
+}
+.sectionTitle > span {
+  margin-top: 5px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.sectionActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+.programmeState {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 .sectionHead p {
   font: italic 17px var(--font-display);
@@ -342,15 +311,6 @@
 .sectionHead h2 {
   font: 400 28px var(--font-display);
   margin: 0;
-}
-.sectionHead button,
-.empty button {
-  height: 36px;
-  padding: 0 17px;
-  background: var(--color-brand-dark);
-  color: white;
-  border: 0;
-  font-size: 10px;
 }
 .labels,
 .itinerary article {
@@ -412,13 +372,6 @@
   justify-content: flex-end;
   gap: 12px;
 }
-.dayActions button {
-  border: 0;
-  background: transparent;
-  font-size: 9px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .dayGroup {
   border-bottom: 1px solid var(--color-line);
 }
@@ -434,14 +387,18 @@
   display: grid;
 }
 .expandDay {
-  width: 20px;
-  height: 20px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  flex: 0 0 20px;
-  border: 0;
+  flex: 0 0 32px;
+  border: 1px solid transparent;
   background: transparent;
   display: grid;
   place-items: center;
+}
+.expandDay:hover {
+  border-color: var(--color-line);
+  background: rgb(255 255 255 / 55%);
 }
 .expandDay span {
   display: block;
@@ -449,9 +406,6 @@
   font: 700 32px/0.7 var(--font-display);
   transition: transform 160ms ease;
 }
-/* .expandDay:hover span {
-  transform: scale(1.15);
-} */
 .expandDay[aria-expanded="true"]:hover span {
   transform: rotate(90deg) scale(1.15);
 }
@@ -475,20 +429,12 @@
   gap: 3px;
 }
 .activityPanelHead small {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   color: var(--color-muted);
 }
 .activityPanelHead b {
-  font-size: 10px;
-}
-.activityPanelHead > button,
-.noActivities button {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--color-brand-dark);
-  background: white;
-  font-size: 9px;
+  font-size: 12px;
 }
 .activityList {
   border: 1px solid var(--color-line);
@@ -498,13 +444,20 @@
   min-height: 66px;
   padding: 10px 14px;
   display: grid;
-  grid-template-columns: 105px minmax(230px, 1fr) 110px 210px;
+  grid-template-columns: 105px minmax(230px, 440px) max-content minmax(
+      210px,
+      1fr
+    );
   gap: 16px;
   align-items: center;
   border-bottom: 1px solid var(--color-line);
 }
 .activityRow:last-child {
   border-bottom: 0;
+}
+.tournamentSessionRow {
+  border-left: 3px solid var(--color-brand-dark);
+  background: var(--color-brand-light);
 }
 .activityTime {
   display: flex;
@@ -516,7 +469,7 @@
 }
 .activityTime span {
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 .activityIdentity {
   min-width: 0;
@@ -524,17 +477,17 @@
   gap: 2px;
 }
 .activityIdentity small {
-  font-size: 7px;
+  font-size: 11px;
   letter-spacing: 0.13em;
   color: var(--color-muted);
 }
 .activityIdentity strong {
-  font: 15px var(--font-display);
+  font: 16px var(--font-display);
 }
 .activityIdentity span {
   overflow: hidden;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -542,7 +495,7 @@
   justify-self: start;
   padding: 5px 7px;
   background: #ece9df;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -562,26 +515,17 @@
   align-items: center;
   gap: 12px;
 }
-.activityActions button {
-  padding: 4px 0;
-  border: 0;
-  border-bottom: 1px solid currentColor;
-  background: transparent;
-  font-size: 9px;
-}
-.activityActions .activityDelete {
-  color: var(--color-error);
-}
 .activityActions a {
-  min-height: 30px;
-  padding: 0 9px;
+  min-height: 40px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
   background: var(--color-brand-dark);
   color: white;
   text-decoration: none;
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 700;
 }
 .noActivities {
   min-height: 54px;
@@ -592,9 +536,6 @@
   border: 1px dashed var(--color-line);
   color: var(--color-muted);
   font-size: 10px;
-}
-.dayActions button:first-child {
-  color: var(--color-error);
 }
 .empty {
   text-align: center;
@@ -617,7 +558,10 @@
 .backdrop {
   position: fixed;
   z-index: 1000;
-  inset: 0;
+  top: var(--header-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgb(28 28 28 / 48%);
   display: grid;
   place-items: center;
@@ -625,6 +569,8 @@
 }
 .dialog {
   width: min(650px, 100%);
+  max-height: calc(100dvh - var(--header-height) - 48px);
+  overflow-y: auto;
   background: white;
   box-shadow: var(--shadow-overlay);
 }
@@ -643,11 +589,6 @@
 .dialogHead h2 {
   font: 400 38px var(--font-display);
   margin: 0;
-}
-.dialogHead button {
-  border: 0;
-  background: transparent;
-  font: 30px var(--font-display);
 }
 .dialog form {
   display: grid;
@@ -746,22 +687,8 @@
   gap: 10px;
   padding-top: 8px;
 }
-.actions button {
-  height: 44px;
-  padding: 0 18px;
-  border: 1px solid var(--color-brand-dark);
-  background: white;
-  font-size: 11px;
-}
-.actions button:last-child {
-  background: var(--color-brand-dark);
-  color: white;
-}
-.actions button:disabled {
-  opacity: 0.6;
-}
-button:focus-visible,
-a:focus-visible {
+.app button:focus-visible,
+.app a:focus-visible {
   outline: 0;
   box-shadow: var(--focus-ring);
 }
@@ -837,12 +764,6 @@ a:focus-visible {
   .progress {
     grid-template-columns: 1fr auto;
   }
-  .schedulerBar {
-    grid-template-columns: 1fr auto;
-  }
-  .schedulerLegend {
-    display: none;
-  }
   .progressBar {
     display: none;
   }
@@ -893,9 +814,7 @@ a:focus-visible {
 .progress strong,
 .progress button,
 .itinerary article > div:nth-child(3),
-.itinerary article code,
-.dayActions button,
-.voyageActions button {
+.itinerary article code {
   font-size: 12px;
 }
 .hero h1 {
@@ -912,8 +831,7 @@ a:focus-visible {
 .dialog label,
 .dialog legend,
 .dialog label > small,
-.editNote,
-.actions button {
+.editNote {
   font-size: 12px;
 }
 .dialog input,

@@ -1,4 +1,5 @@
 "use client";
+import { startNavigation } from "@rcyc/design-system/navigation-loading";
 
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "firebase/auth";
@@ -37,6 +38,7 @@ export default function SignOutButton() {
         fetch("/api/session", { method: "DELETE" }),
       ]);
     } finally {
+      startNavigation("Signing out securely…");
       window.location.replace("/login");
     }
   }

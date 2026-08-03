@@ -147,6 +147,7 @@
   line-height: 1.6;
 }
 .bracket {
+  position: relative;
   min-width: max-content;
   padding: 2px 2px 20px;
   display: flex;
@@ -161,6 +162,8 @@
 }
 .bracketRound,
 .championColumn {
+  position: relative;
+  z-index: 1;
   width: 300px;
   display: grid;
   grid-template-rows: 55px 1fr;
@@ -189,13 +192,8 @@
   border: 1px solid var(--color-line);
   background: white;
 }
-.bracketRound .bracketMatch::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: -51px;
-  width: 50px;
-  border-top: 1px solid #a8adb0;
+.singleMatch {
+  width: 320px;
 }
 .matchTitle {
   height: 38px !important;
@@ -385,9 +383,12 @@
 }
 .filledSlot {
   background: var(--color-brand-primary);
+  cursor: pointer;
+}
+.filledSlot[draggable="true"] {
   cursor: grab;
 }
-.filledSlot:active {
+.filledSlot[draggable="true"]:active {
   cursor: grabbing;
 }
 .openSlot {
@@ -405,7 +406,7 @@
 .versus {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 56%;
   z-index: 1;
   width: 30px;
   height: 30px;
@@ -426,7 +427,10 @@
 }
 .playerPickerBackdrop {
   position: fixed;
-  inset: 0;
+  top: var(--header-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 1000;
   display: grid;
   place-items: center;
@@ -435,7 +439,7 @@
 }
 .playerPicker {
   width: min(440px, 100%);
-  max-height: min(620px, 88vh);
+  max-height: min(620px, calc(100dvh - var(--header-height) - 40px));
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   border: 1px solid var(--color-ink);
@@ -458,13 +462,6 @@
   margin: 4px 0 0;
   font: 27px var(--font-display);
 }
-.playerPicker > header > button {
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--color-line);
-  background: white;
-  font-size: 20px;
-}
 .playerPicker > div {
   overflow-y: auto;
 }
@@ -481,7 +478,7 @@
   text-align: left;
 }
 .playerPicker > div > button:hover {
-  background: var(--color-brand-primary);
+  box-shadow: inset 3px 0 0 var(--color-brand-dark);
 }
 .playerPicker > div span {
   display: grid;
@@ -583,4 +580,10 @@
     justify-content: flex-start;
   }
 }
-.startRestriction { max-width: 190px; color: #a63b32; font-size: 10px; line-height: 1.4; text-align: right; }
+.startRestriction {
+  max-width: 190px;
+  color: #a63b32;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: right;
+}

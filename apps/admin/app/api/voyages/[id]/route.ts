@@ -55,6 +55,15 @@ export async function PATCH(
       { error: "Complete all required fields." },
       { status: 400 },
     );
+  const quarterHourDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:(00|15|30|45)$/;
+  if (
+    !quarterHourDateTime.test(departureAt) ||
+    !quarterHourDateTime.test(arrivalAt)
+  )
+    return NextResponse.json(
+      { error: "Departure and arrival times must use 15-minute intervals." },
+      { status: 400 },
+    );
   if (arrivalAt <= departureAt)
     return NextResponse.json(
       { error: "Arrival must be after departure." },
@@ -168,6 +177,11 @@ export async function DELETE(
     return NextResponse.json(
       { error: "Your session has expired." },
       { status: 401 },
+    );
+  if (session.role !== "fleet_admin")
+    return NextResponse.json(
+      { error: "Only fleet administrators can delete voyages." },
+      { status: 403 },
     );
   const { id } = await context.params;
   const voyageRef = adminDb.collection("voyages").doc(id);

@@ -2,6 +2,7 @@ import { adminDb } from "../../lib/firebase-admin";
 import { requireAdminSession } from "../../lib/session";
 import AdminSectionShell from "../../components/AdminSectionShell";
 import styles from "../operations.module.css";
+import ArrowIcon from "../../components/ArrowIcon";
 export default async function MatchesPage() {
   const session = await requireAdminSession();
   const snapshot = session.yachtIds.length
@@ -43,16 +44,10 @@ export default async function MatchesPage() {
     ]),
     events = new Map(eventDocs.map((doc) => [doc.id, doc.data()])),
     names = new Map(
-      profileDocs.map((doc) => [
-        doc.id,
-        String(doc.data()?.name ?? "Guest"),
-      ]),
+      profileDocs.map((doc) => [doc.id, String(doc.data()?.name ?? "Guest")]),
     ),
     yachtNames = new Map(
-      yachtDocs.map((doc) => [
-        doc.id,
-        String(doc.data()?.name ?? "Yacht"),
-      ]),
+      yachtDocs.map((doc) => [doc.id, String(doc.data()?.name ?? "Yacht")]),
     ),
     rows = documents.map((doc) => {
       const data = doc.data(),
@@ -61,6 +56,7 @@ export default async function MatchesPage() {
       return {
         id: doc.id,
         eventId,
+        voyageId: String(data.voyageId ?? event?.voyageId),
         yacht:
           yachtNames.get(String(data.yachtId ?? event?.yachtId)) ?? "Yacht",
         title:
@@ -114,7 +110,9 @@ export default async function MatchesPage() {
                 <strong>
                   Round {row.round} · Match {row.slot}
                 </strong>
-                <small>{row.yacht} · {row.title}</small>
+                <small>
+                  {row.yacht} · {row.title}
+                </small>
               </div>
               <div>
                 <span>{row.teamA.join(" & ") || "TBD"}</span>
@@ -124,7 +122,9 @@ export default async function MatchesPage() {
                 {row.scoreA ?? "—"} – {row.scoreB ?? "—"}
               </b>
               <span>{row.status}</span>
-              <a href={`/activities/${row.eventId}`}>Manage →</a>
+              <a href={`/voyages/${row.voyageId}/activities/${row.eventId}`}>
+                Manage <ArrowIcon />
+              </a>
             </article>
           ))
         ) : (

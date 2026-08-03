@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { startNavigation } from "@rcyc/design-system/navigation-loading";
 import type { AdminSession } from "../../../lib/session";
 import type {
   ActivitySummary,
@@ -12,6 +13,12 @@ import ArrowIcon from "../../../components/ArrowIcon";
 import SignOutButton from "../../../components/SignOutButton";
 import AdminNav from "../../../components/AdminNav";
 import DayActivities from "./DayActivities";
+import { quarterHourOptions } from "../../../lib/activity-times";
+import QuarterHourSelect from "../../../components/QuarterHourSelect";
+import Button from "../../../components/Button";
+import ModalCloseButton from "../../../components/ModalCloseButton";
+import TournamentSection from "./TournamentSection";
+import type { TournamentSummary } from "../../../lib/tournaments";
 import styles from "./voyage-detail.module.css";
 
 function displayDate(value: string, options: Intl.DateTimeFormatOptions) {
@@ -31,21 +38,43 @@ function displayOffset(offset: number) {
     : offset.toFixed(1);
   return `UTC${offset >= 0 ? "+" : ""}${value}`;
 }
+function normalizedQuarterHour(value: string, fallback = "00:00") {
+  const time = value.includes("T") ? value.slice(11, 16) : value,
+    parts = time.split(":"),
+    hours = Number(parts[0]),
+    minutes = Number(parts[1]);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return fallback;
+  const optionIndex = Math.min(
+    quarterHourOptions.length - 1,
+    Math.round((hours * 60 + minutes) / 15),
+  );
+  return quarterHourOptions[optionIndex] ?? fallback;
+}
 export default function VoyageDetailView({
   session,
   voyage,
   initialDays,
   initialActivities,
+  initialTournaments,
 }: {
   session: AdminSession;
   voyage: VoyageSummary;
   initialDays: VoyageDaySummary[];
   initialActivities: ActivitySummary[];
+  initialTournaments: TournamentSummary[];
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState(false);
   const [editingDay, setEditingDay] = useState<VoyageDaySummary | null>(null);
   const [voyageDialog, setVoyageDialog] = useState(false);
+  const [departureTime, setDepartureTime] = useState(
+    normalizedQuarterHour(voyage.departureAt),
+  );
+  const [arrivalTime, setArrivalTime] = useState(
+    normalizedQuarterHour(voyage.arrivalAt),
+  );
+  const [dayArrivalTime, setDayArrivalTime] = useState("08:00");
+  const [dayDepartureTime, setDayDepartureTime] = useState("18:00");
   const [dayType, setDayType] = useState<"port" | "sea">("port");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -97,6 +126,17 @@ export default function VoyageDetailView({
   function openDay(day?: VoyageDaySummary) {
     setEditingDay(day ?? null);
     setDayType(day?.dayType ?? "port");
+    const nextArrival = normalizedQuarterHour(day?.arrivalTime ?? "", "08:00"),
+      preferredDeparture = normalizedQuarterHour(
+        day?.departureTime ?? "",
+        "18:00",
+      ),
+      nextDeparture =
+        preferredDeparture > nextArrival
+          ? preferredDeparture
+          : (quarterHourOptions.find((time) => time > nextArrival) ?? "");
+    setDayArrivalTime(nextArrival);
+    setDayDepartureTime(nextDeparture);
     setError("");
     setDialog(true);
   }
@@ -120,12 +160,16 @@ export default function VoyageDetailView({
     event.preventDefault();
     setSaving(true);
     setError("");
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
     const response = await fetch(`/api/voyages/${voyage.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(
-        Object.fromEntries(new FormData(event.currentTarget)),
-      ),
+      body: JSON.stringify({
+        originPort: fields.originPort,
+        destinationPort: fields.destinationPort,
+        departureAt: `${fields.departureDate}T${fields.departureTime}`,
+        arrivalAt: `${fields.arrivalDate}T${fields.arrivalTime}`,
+      }),
     });
     const result = (await response.json()) as { error?: string };
     if (!response.ok) {
@@ -149,6 +193,7 @@ export default function VoyageDetailView({
       setConfirming(false);
       return;
     }
+    startNavigation("Returning to voyages…");
     router.push("/voyages");
   }
   async function publishScheduler() {
@@ -254,53 +299,27 @@ export default function VoyageDetailView({
             </dl>
             {voyage.programmeStatus !== "completed" && (
               <div className={styles.voyageActions}>
-                <button
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     setError("");
                     setVoyageDialog(true);
                   }}
                 >
                   Edit voyage
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmationError("");
-                    setConfirmation({ kind: "voyage" });
-                  }}
-                >
-                  Delete voyage
-                </button>
+                </Button>
+                {session.role === "fleet_admin" && (
+                  <Button
+                    variant="dangerGhost"
+                    onClick={() => {
+                      setConfirmationError("");
+                      setConfirmation({ kind: "voyage" });
+                    }}
+                  >
+                    Delete voyage
+                  </Button>
+                )}
               </div>
-            )}
-          </section>
-          <section className={styles.schedulerBar}>
-            <div>
-              <span>SCHEDULER</span>
-              <strong>
-                {initialActivities.length}{" "}
-                {initialActivities.length === 1 ? "activity" : "activities"}{" "}
-                across {initialDays.length} days
-              </strong>
-            </div>
-            <div className={styles.schedulerLegend}>
-              <span>
-                <i className={styles.draftDot} /> Draft
-              </span>
-              <span>
-                <i className={styles.publishedDot} /> Published
-              </span>
-            </div>
-            {voyage.programmeStatus !== "completed" && (
-              <button
-                disabled={programmeBusy || !initialActivities.length}
-                onClick={publishScheduler}
-              >
-                {programmeBusy
-                  ? "Publishing…"
-                  : voyage.programmeStatus === "published"
-                    ? "Publish changes"
-                    : "Publish activities"}
-              </button>
             )}
           </section>
           {programmeError && (
@@ -310,13 +329,41 @@ export default function VoyageDetailView({
           )}
           <section className={styles.itinerary}>
             <div className={styles.sectionHead}>
-              <div>
+              <div className={styles.sectionTitle}>
                 <p>Day by day</p>
                 <h2>Days &amp; activities</h2>
+                <span>
+                  {initialActivities.length}{" "}
+                  {initialActivities.length === 1 ? "activity" : "activities"}{" "}
+                  across {initialDays.length} days
+                </span>
               </div>
-              {voyage.programmeStatus !== "completed" && (
-                <button onClick={() => openDay()}>+ Add voyage day</button>
-              )}
+              <div className={styles.sectionActions}>
+                <span className={styles.programmeState}>
+                  {voyage.programmeStatus}
+                </span>
+                {(voyage.programmeStatus === "draft" ||
+                  (voyage.programmeStatus === "published" &&
+                    initialActivities.some(
+                      (activity) =>
+                        activity.status === "draft" ||
+                        activity.status === "scheduled" ||
+                        activity.hasPendingChanges,
+                    ))) &&
+                  initialActivities.length > 0 && (
+                    <Button
+                      variant="primary"
+                      disabled={programmeBusy}
+                      onClick={publishScheduler}
+                    >
+                      {programmeBusy
+                        ? "Publishing..."
+                        : voyage.programmeStatus === "published"
+                          ? "Publish changes"
+                          : "Publish activities"}
+                    </Button>
+                  )}
+              </div>
             </div>
             <div className={styles.labels}>
               <span>DAY</span>
@@ -332,88 +379,114 @@ export default function VoyageDetailView({
                   (activity) => activity.voyageDayId === day.id,
                 );
                 return (
-                <div className={styles.dayGroup} key={day.id}>
-                  <article
-                    className={day.dayType === "sea" ? styles.sea : ""}
-                  >
-                  <div className={styles.dayIndex}>
-                    <button
-                      className={styles.expandDay}
-                      aria-expanded={expanded}
-                      aria-label={`${expanded ? "Collapse" : "Expand"} day ${day.sequenceNumber}`}
-                      onClick={() =>
-                        setExpandedDays((current) => {
-                          const next = new Set(current);
-                          if (next.has(day.id)) next.delete(day.id);
-                          else next.add(day.id);
-                          return next;
-                        })
-                      }
+                  <div className={styles.dayGroup} key={day.id}>
+                    <article
+                      className={day.dayType === "sea" ? styles.sea : ""}
                     >
-                      <span className={styles.arrow}>›</span>
-                    </button>
-                    <div>
-                      <strong>
-                        {String(day.sequenceNumber).padStart(2, "0")}
-                      </strong>
-                      <span>
-                        {displayDate(day.calendarDate, {
-                          weekday: "short",
-                          day: "2-digit",
-                          month: "short",
-                        })}
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <small>
-                      {day.dayType === "port" ? "PORT DAY" : "SEA DAY"}
-                    </small>
-                    <h3>{day.location}</h3>
-                  </div>
-                  <div>
-                    {day.dayType === "port" ? (
-                      <>
-                        <span>
-                          Arrive <b>{day.arrivalTime}</b>
-                        </span>
-                        <span>
-                          Depart <b>{day.departureTime}</b>
-                        </span>
-                      </>
-                    ) : (
-                      <span>At sea throughout the day</span>
+                      <div className={styles.dayIndex}>
+                        <button
+                          className={styles.expandDay}
+                          aria-expanded={expanded}
+                          aria-label={`${expanded ? "Collapse" : "Expand"} day ${day.sequenceNumber}`}
+                          onClick={() =>
+                            setExpandedDays((current) => {
+                              const next = new Set(current);
+                              if (next.has(day.id)) next.delete(day.id);
+                              else next.add(day.id);
+                              return next;
+                            })
+                          }
+                        >
+                          <span className={styles.arrow}>›</span>
+                        </button>
+                        <div>
+                          <strong>
+                            {String(day.sequenceNumber).padStart(2, "0")}
+                          </strong>
+                          <span>
+                            {displayDate(day.calendarDate, {
+                              weekday: "short",
+                              day: "2-digit",
+                              month: "short",
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <small>
+                          {day.dayType === "port" ? "PORT DAY" : "SEA DAY"}
+                        </small>
+                        <h3>{day.location}</h3>
+                      </div>
+                      <div>
+                        {day.dayType === "port" ? (
+                          <>
+                            <span>
+                              Arrive <b>{day.arrivalTime}</b>
+                            </span>
+                            <span>
+                              Depart <b>{day.departureTime}</b>
+                            </span>
+                          </>
+                        ) : (
+                          <span>At sea throughout the day</span>
+                        )}
+                      </div>
+                      <code>{displayOffset(day.timezoneOffset)}</code>
+                      {voyage.programmeStatus !== "completed" && (
+                        <div className={styles.dayActions}>
+                          <Button
+                            variant="icon"
+                            onClick={() => openDay(day)}
+                            aria-label={`Edit day ${day.sequenceNumber}`}
+                            title="Edit voyage day"
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="m4 16-.8 4 4-.8L18.5 7.9l-3.2-3.2L4 16Zm9.7-9.7 3.2 3.2M4 16l3.2 3.2" />
+                            </svg>
+                          </Button>
+                          {session.role === "fleet_admin" && (
+                            <Button
+                              variant="dangerIcon"
+                              onClick={() => {
+                                setConfirmationError("");
+                                setConfirmation({ kind: "day", day });
+                              }}
+                              aria-label={`Delete day ${day.sequenceNumber}`}
+                              title="Delete voyage day"
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                              </svg>
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                    {expanded && (
+                      <DayActivities
+                        voyage={voyage}
+                        day={day}
+                        days={initialDays}
+                        activities={dayActivities}
+                        tournamentSessions={initialTournaments.flatMap(
+                          (tournament) =>
+                            tournament.sessions
+                              .filter(
+                                (session) => session.voyageDayId === day.id,
+                              )
+                              .map((session) => ({
+                                ...session,
+                                tournamentId: tournament.id,
+                                tournamentName: tournament.name,
+                                tournamentStatus: tournament.status,
+                              })),
+                        )}
+                      />
                     )}
                   </div>
-                  <code>{displayOffset(day.timezoneOffset)}</code>
-                  {voyage.programmeStatus !== "completed" && (
-                    <div className={styles.dayActions}>
-                      <button
-                        onClick={() => {
-                          setConfirmationError("");
-                          setConfirmation({ kind: "day", day });
-                        }}
-                      >
-                        Delete
-                      </button>
-                      <button
-                        onClick={() => openDay(day)}
-                        aria-label={`Edit day ${day.sequenceNumber}`}
-                      >
-                        Edit
-                      </button>
-                    </div>
-                  )}
-                  </article>
-                  {expanded && (
-                    <DayActivities
-                      voyage={voyage}
-                      day={day}
-                      activities={dayActivities}
-                    />
-                  )}
-                </div>
-              )})
+                );
+              })
             ) : (
               <div className={styles.empty}>
                 <p>Itinerary not started</p>
@@ -421,10 +494,17 @@ export default function VoyageDetailView({
                 <span>
                   Every day needs its own location, day type, and UTC offset.
                 </span>
-                <button onClick={() => openDay()}>Add first day</button>
+                <Button variant="primary" onClick={() => openDay()}>
+                  Add first day
+                </Button>
               </div>
             )}
           </section>
+          <TournamentSection
+            voyage={voyage}
+            days={initialDays}
+            tournaments={initialTournaments}
+          />
         </main>
       </div>
       {dialog && (
@@ -448,15 +528,12 @@ export default function VoyageDetailView({
                   {editingDay ? "Edit voyage day" : "Add voyage day"}
                 </h2>
               </div>
-              <button
+              <ModalCloseButton
                 onClick={() => {
                   setDialog(false);
                   setEditingDay(null);
                 }}
-                aria-label="Close"
-              >
-                ×
-              </button>
+              />
             </div>
             <form onSubmit={createDay}>
               <label>
@@ -510,23 +587,33 @@ export default function VoyageDetailView({
                 <>
                   <label>
                     Arrival time
-                    <input
+                    <QuarterHourSelect
                       name="arrivalTime"
-                      type="time"
-                      step={900}
-                      required
-                      defaultValue={editingDay?.arrivalTime ?? ""}
+                      value={dayArrivalTime}
+                      options={quarterHourOptions.slice(0, -1)}
+                      onChange={(next) => {
+                        setDayArrivalTime(next);
+                        if (dayDepartureTime <= next)
+                          setDayDepartureTime(
+                            quarterHourOptions.find((time) => time > next) ??
+                              "",
+                          );
+                      }}
                     />
+                    <small>15-minute intervals</small>
                   </label>
                   <label>
                     Departure time
-                    <input
+                    <QuarterHourSelect
                       name="departureTime"
-                      type="time"
-                      step={900}
-                      required
-                      defaultValue={editingDay?.departureTime ?? ""}
+                      value={dayDepartureTime}
+                      options={quarterHourOptions.filter(
+                        (time) => time > dayArrivalTime,
+                      )}
+                      onChange={setDayDepartureTime}
+                      disabled={!dayDepartureTime}
                     />
+                    <small>Must be after arrival</small>
                   </label>
                 </>
               )}
@@ -552,18 +639,18 @@ export default function VoyageDetailView({
                 </div>
               )}
               <div className={styles.actions}>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     setDialog(false);
                     setEditingDay(null);
                   }}
                 >
                   Cancel
-                </button>
-                <button disabled={saving}>
+                </Button>
+                <Button variant="primary" type="submit" disabled={saving}>
                   {saving ? "Saving…" : editingDay ? "Save changes" : "Add day"}
-                </button>
+                </Button>
               </div>
             </form>
           </section>
@@ -587,9 +674,7 @@ export default function VoyageDetailView({
                 <p>VOYAGE DETAILS</p>
                 <h2 id="voyage-edit-title">Edit voyage</h2>
               </div>
-              <button onClick={() => setVoyageDialog(false)} aria-label="Close">
-                ×
-              </button>
+              <ModalCloseButton onClick={() => setVoyageDialog(false)} />
             </div>
             <form onSubmit={updateVoyage}>
               <label>
@@ -601,13 +686,12 @@ export default function VoyageDetailView({
                 />
               </label>
               <label>
-                Departure date and time
+                Departure date
                 <input
-                  name="departureAt"
-                  type="datetime-local"
-                  step={900}
+                  name="departureDate"
+                  type="date"
                   required
-                  defaultValue={voyage.departureAt}
+                  defaultValue={voyage.departureAt.slice(0, 10)}
                 />
               </label>
               <label>
@@ -619,14 +703,33 @@ export default function VoyageDetailView({
                 />
               </label>
               <label>
-                Arrival date and time
+                Arrival date
                 <input
-                  name="arrivalAt"
-                  type="datetime-local"
-                  step={900}
+                  name="arrivalDate"
+                  type="date"
                   required
-                  defaultValue={voyage.arrivalAt}
+                  defaultValue={voyage.arrivalAt.slice(0, 10)}
                 />
+              </label>
+              <label>
+                Departure time
+                <QuarterHourSelect
+                  name="departureTime"
+                  value={departureTime}
+                  options={quarterHourOptions}
+                  onChange={setDepartureTime}
+                />
+                <small>24-hour time · 15-minute intervals</small>
+              </label>
+              <label>
+                Arrival time
+                <QuarterHourSelect
+                  name="arrivalTime"
+                  value={arrivalTime}
+                  options={quarterHourOptions}
+                  onChange={setArrivalTime}
+                />
+                <small>24-hour time · 15-minute intervals</small>
               </label>
               <p className={styles.editNote}>
                 The voyage name and number will update automatically.
@@ -637,12 +740,15 @@ export default function VoyageDetailView({
                 </div>
               )}
               <div className={styles.actions}>
-                <button type="button" onClick={() => setVoyageDialog(false)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setVoyageDialog(false)}
+                >
                   Cancel
-                </button>
-                <button disabled={saving}>
+                </Button>
+                <Button variant="primary" type="submit" disabled={saving}>
                   {saving ? "Saving…" : "Save voyage"}
-                </button>
+                </Button>
               </div>
             </form>
           </section>

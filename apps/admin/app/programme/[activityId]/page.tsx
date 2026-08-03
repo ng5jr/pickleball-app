@@ -6,10 +6,10 @@ import ActivityOperations from "./ActivityOperations";
 export default async function ActivityOperationsPage({
   params,
 }: {
-  params: Promise<{ activityId: string }>;
+  params: Promise<{ activityId: string; id?: string }>;
 }) {
   const session = await requireAdminSession(),
-    { activityId } = await params;
+    { activityId, id: routeVoyageId } = await params;
   const eventDoc = await adminDb.collection("events").doc(activityId).get();
   if (
     !eventDoc.exists ||
@@ -17,13 +17,15 @@ export default async function ActivityOperationsPage({
   )
     notFound();
   const data = eventDoc.data()!;
-  const [voyageDoc, registrationSnapshot, matchSnapshot] = await Promise.all([
+  if (routeVoyageId && String(data.voyageId) !== routeVoyageId) notFound();
+  const [voyageDoc, registrationSnapshot, matchSnapshot, meritAwards] = await Promise.all([
     adminDb.collection("voyages").doc(String(data.voyageId)).get(),
     adminDb
       .collection("registrations")
       .where("eventId", "==", activityId)
       .get(),
     adminDb.collection("matches").where("eventId", "==", activityId).get(),
+    adminDb.collection("playerBadgeAwards").where("sourceType", "==", "admin_match_recognition").get(),
   ]);
   const playerIds = new Set<string>();
   matchSnapshot.docs.forEach((doc) => {
@@ -34,9 +36,7 @@ export default async function ActivityOperationsPage({
     playerIdList = [...playerIds];
   if (playerIdList.length) {
     const profiles = await adminDb.getAll(
-      ...playerIdList.map((id) =>
-        adminDb.collection("guestProfiles").doc(id),
-      ),
+      ...playerIdList.map((id) => adminDb.collection("guestProfiles").doc(id)),
     );
     profiles.forEach((profile, index) => {
       names[playerIdList[index]!] = String(profile.data()?.name ?? "Guest");
@@ -101,9 +101,15 @@ export default async function ActivityOperationsPage({
           scoreB: doc.data().scoreB == null ? null : Number(doc.data().scoreB),
           winner: doc.data().winner ? String(doc.data().winner) : null,
           status: String(doc.data().status),
+          completionType: doc.data().completionType
+            ? String(doc.data().completionType)
+            : undefined,
         }))
         .sort((a, b) => a.round - b.round || a.slot - b.slot)}
       names={names}
+      manualAwards={meritAwards.docs
+        .filter((doc) => !doc.data().revokedAt && matchSnapshot.docs.some((match) => match.id === doc.data().sourceId))
+        .map((doc) => ({ meritId: String(doc.data().meritId), playerId: String(doc.data().shorePaxId), matchId: String(doc.data().sourceId) }))}
     />
   );
 }

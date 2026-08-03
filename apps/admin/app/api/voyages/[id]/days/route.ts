@@ -85,6 +85,19 @@ export async function POST(
       { error: "Port days require arrival and departure times." },
       { status: 400 },
     );
+  if (
+    dayType === "port" &&
+    (!/^(?:[01]\d|2[0-3]):(00|15|30|45)$/.test(arrivalTime) ||
+      !/^(?:[01]\d|2[0-3]):(00|15|30|45)$/.test(departureTime) ||
+      departureTime <= arrivalTime)
+  )
+    return NextResponse.json(
+      {
+        error:
+          "Departure must be later than arrival and use 15-minute intervals.",
+      },
+      { status: 400 },
+    );
   const start = Date.parse(`${voyage.startDate}T00:00:00Z`);
   const current = Date.parse(`${calendarDate}T00:00:00Z`);
   const sequenceNumber = Math.floor((current - start) / 86400000) + 1;

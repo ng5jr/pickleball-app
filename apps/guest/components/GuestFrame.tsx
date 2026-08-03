@@ -1,40 +1,278 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import NavigationLoadingOverlay, {
+  startNavigation,
+} from "@rcyc/design-system/navigation-loading";
 
 const icons: Record<string, ReactNode> = {
-  home: <path d="m3 11 9-8 9 8v10h-6v-6H9v6H3Z" />,
+  home: <path className="iconDraw" d="m3 11 9-8 9 8v10h-6v-6H9v6H3Z" />,
   programme: (
-    <path
-      d="M258.50375,4612.4466 L250.55575,4604.4986 C252.27775,4600.7656 257.33675,4599.8536 260.24275,4602.7596 C263.14875,4605.6656 262.23675,4610.7246 258.50375,4612.4466 Z M256.21775,4612.9896 C252.79075,4613.1106 249.89175,4610.2116 250.01275,4606.7846 Z M246.70775,4616.2946 C246.31675,4615.9036 246.31675,4615.2706 246.70775,4614.8806 L249.68775,4611.9006 C250.09875,4612.4286 250.57375,4612.9036 251.10175,4613.3146 L248.12175,4616.2946 C247.73075,4616.6846 247.09775,4616.6846 246.70775,4616.2946 Z M256.76075,4599.0356 C250.73775,4598.4726 246.33075,4604.6946 248.63575,4610.1236 L244.58575,4614.1736 C243.80475,4614.9546 243.80475,4616.2206 244.58575,4617.0016 L246.00075,4618.4156 C246.78175,4619.1966 248.04775,4619.1966 248.82875,4618.4156 L252.87775,4614.3666 C258.03575,4616.5566 264.13675,4612.6926 263.99875,4606.7996 C263.90475,4602.8066 260.73675,4599.4076 256.76075,4599.0356 Z"
-      transform="translate(-244 -4599)"
-      fill="currentColor"
-      stroke="none"
-    />
+    <>
+      <g className="racket">
+        <ellipse className="racketHead" cx="8.5" cy="7.7" rx="4.6" ry="6.1" transform="rotate(-38 8.5 7.7)" />
+        <path className="racketStrings" d="M4.7 5.5l7.5 5.2M3.8 8.2l6.8 4.7M6.3 2.6l-2.1 8.5M9 2.1l-2.2 10.6M11.4 3.4 9.5 12" />
+        <path className="racketThroat" d="m11.6 12.1 2 2" />
+        <path className="racketHandle" d="m13.5 14 5.1 5.1" />
+        <path className="racketGrip" d="m16.4 16.9 2.7 2.7" />
+      </g>
+      <path className="ballTrail" d="M17.5 7.1c1.1-.8 2.1-1.1 3-1.1" />
+      <circle className="ball" cx="21" cy="5.7" r="1.45" />
+    </>
   ),
-  matches: <path d="M5 4h14v16H5zM9 8h6m-6 4h6m-6 4h3" />,
-  leaderboard: <path d="M8 20H4v-7h4zm6 0h-4V4h4zm6 0h-4v-11h4z" />,
+  matches: (
+    <>
+      <path className="matchSheet" d="M5 3h14v18H5z" />
+      <path className="matchLines" d="M9 8h6m-6 4h6m-6 4h3" />
+    </>
+  ),
+  tournaments: (
+    <>
+      <path
+        className="trophy"
+        d="M8 4h8v3c0 4-2 6-4 6s-4-2-4-6V4Zm0 2H4v2c0 3 2 5 5 5m7-7h4v2c0 3-2 5-5 5m-3 0v4m-4 3h8"
+      />
+      <path className="trophyShine" d="m 19 2 l 0 -3 m 4 8 h 3 m -4 -4 l 2 -2" />
+    </>
+  ),
+  leaderboard: (
+    <>
+      <path className="bar barOne" d="M8 20H4v-7h4z" />
+      <path className="bar barTwo" d="M14 20h-4V4h4z" />
+      <path className="bar barThree" d="M20 20h-4v-11h4z" />
+    </>
+  ),
   stats: (
     <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c1-5 4-7 8-7s7 2 8 7" />
+      <circle className="profileHead" cx="12" cy="8" r="4" />
+      <path className="profileBody" d="M4 21c1-5 4-7 8-7s7 2 8 7" />
     </>
   ),
 };
 const items = [
   ["home", "/", "Home"],
   ["programme", "/scheduler", "Play"],
+  ["tournaments", "/tournaments", "Tournaments"],
   ["matches", "/matches", "Matches"],
   ["leaderboard", "/leaderboard", "Leaders"],
   ["stats", "/stats", "My stats"],
 ] as const;
-export default function GuestFrame({
-  active,
-  name,
-  children,
-}: {
-  active: string;
-  name: string;
-  children: ReactNode;
-}) {
+function activeFor(pathname: string) {
+  if (pathname === "/") return "home";
+  if (
+    pathname === "/scheduler" ||
+    pathname === "/programme" ||
+    pathname.startsWith("/activities/")
+  )
+    return "programme";
+  if (pathname.startsWith("/tournaments")) return "tournaments";
+  if (pathname.startsWith("/matches")) return "matches";
+  if (pathname.startsWith("/leaderboard") || pathname.startsWith("/leaders"))
+    return "leaderboard";
+  if (pathname.startsWith("/stats")) return "stats";
+  return "";
+}
+
+const SWIPE_DISTANCE_THRESHOLD = 70;
+const SWIPE_FLICK_DISTANCE = 30;
+const SWIPE_FLICK_VELOCITY = 0.5;
+const SWIPE_LOCK_DISTANCE = 12;
+const SWIPE_AXIS_RATIO = 1.6;
+
+export function GuestLayoutShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const active = activeFor(pathname);
+  const [animating, setAnimating] = useState<string | null>(null);
+  const [navigating, setNavigating] = useState<string | null>(null);
+  const animationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationStartedAt = useRef(0);
+  const navigationFromPath = useRef(pathname);
+  const mainRef = useRef<HTMLElement>(null);
+  const activeRef = useRef(active);
+  const navigatingRef = useRef(navigating);
+  const pathnameRef = useRef(pathname);
+  activeRef.current = active;
+  navigatingRef.current = navigating;
+  pathnameRef.current = pathname;
+  useEffect(() => {
+    if (!navigating || pathname === navigationFromPath.current) return;
+    const elapsed = performance.now() - navigationStartedAt.current,
+      cycle = 650,
+      remaining = cycle - (elapsed % cycle);
+    if (navigationSettleTimer.current)
+      clearTimeout(navigationSettleTimer.current);
+    navigationSettleTimer.current = setTimeout(() => {
+      setNavigating(null);
+      navigationSettleTimer.current = null;
+    }, remaining < 24 ? 0 : remaining);
+  }, [pathname, navigating]);
+  useEffect(
+    () => () => {
+      if (animationTimer.current) clearTimeout(animationTimer.current);
+      if (navigationSettleTimer.current)
+        clearTimeout(navigationSettleTimer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    const observeInternalNavigation = (event: globalThis.MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const anchor = (event.target as Element | null)?.closest(
+        "a[href]",
+      ) as HTMLAnchorElement | null;
+      if (
+        !anchor ||
+        anchor.dataset.loadingManual === "true" ||
+        anchor.target === "_blank" ||
+        anchor.hasAttribute("download")
+      )
+        return;
+      const destination = new URL(anchor.href, window.location.href);
+      if (
+        destination.origin !== window.location.origin ||
+        (destination.pathname === window.location.pathname &&
+          destination.search === window.location.search)
+      )
+        return;
+      const destinationSection = activeFor(destination.pathname);
+      if (!destinationSection) return;
+      if (animationTimer.current) clearTimeout(animationTimer.current);
+      setAnimating(destinationSection);
+      setNavigating(destinationSection);
+      navigationFromPath.current = window.location.pathname;
+      navigationStartedAt.current = performance.now();
+      animationTimer.current = setTimeout(() => {
+        setAnimating(null);
+        animationTimer.current = null;
+      }, 650);
+    };
+    document.addEventListener("click", observeInternalNavigation, true);
+    return () =>
+      document.removeEventListener("click", observeInternalNavigation, true);
+  }, []);
+
+  function goTo(key: string, href: string, label: string) {
+    if (navigatingRef.current) return;
+    if (animationTimer.current) clearTimeout(animationTimer.current);
+    setAnimating(key);
+    animationTimer.current = setTimeout(() => {
+      setAnimating(null);
+      animationTimer.current = null;
+    }, 650);
+    if (activeRef.current !== key) {
+      setNavigating(key);
+      navigationFromPath.current = pathnameRef.current;
+      navigationStartedAt.current = performance.now();
+      startNavigation(`Opening ${label.toLowerCase()}…`);
+      router.push(href);
+    }
+  }
+
+  function navigate(
+    event: MouseEvent<HTMLAnchorElement>,
+    key: string,
+    href: string,
+    label: string,
+  ) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    )
+      return;
+    event.preventDefault();
+    goTo(key, href, label);
+  }
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    let start: { x: number; y: number; time: number } | null = null;
+    let locked = false;
+    let abandoned = false;
+
+    function onTouchStart(event: TouchEvent) {
+      if (navigatingRef.current || event.touches.length !== 1) return;
+      if ((event.target as HTMLElement | null)?.closest("[data-no-swipe-nav]")) return;
+      const touch = event.touches[0]!;
+      start = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+      locked = false;
+      abandoned = false;
+    }
+
+    function onTouchMove(event: TouchEvent) {
+      if (!start || abandoned || event.touches.length !== 1) return;
+      const touch = event.touches[0]!,
+        dx = touch.clientX - start.x,
+        dy = touch.clientY - start.y;
+      if (!locked) {
+        if (Math.abs(dx) > SWIPE_LOCK_DISTANCE && Math.abs(dx) > Math.abs(dy) * SWIPE_AXIS_RATIO) {
+          locked = true;
+        } else if (Math.abs(dy) > SWIPE_LOCK_DISTANCE) {
+          abandoned = true;
+          return;
+        }
+      }
+      if (locked && event.cancelable) event.preventDefault();
+    }
+
+    function onTouchEnd(event: TouchEvent) {
+      if (!start) return;
+      const touch = event.changedTouches[0]!,
+        dx = touch.clientX - start.x,
+        elapsed = Math.max(1, Date.now() - start.time),
+        wasLocked = locked;
+      start = null;
+      locked = false;
+      if (abandoned || !wasLocked) return;
+      const velocity = Math.abs(dx) / elapsed,
+        qualifies =
+          Math.abs(dx) >= SWIPE_DISTANCE_THRESHOLD ||
+          (Math.abs(dx) >= SWIPE_FLICK_DISTANCE && velocity >= SWIPE_FLICK_VELOCITY);
+      if (!qualifies) return;
+      const currentIndex = items.findIndex(([key]) => key === activeRef.current);
+      if (currentIndex === -1) return;
+      const targetIndex = currentIndex + (dx < 0 ? 1 : -1);
+      if (targetIndex < 0 || targetIndex >= items.length) return;
+      const [key, href, label] = items[targetIndex]!;
+      goTo(key, href, label);
+    }
+
+    main.addEventListener("touchstart", onTouchStart, { passive: true });
+    main.addEventListener("touchmove", onTouchMove, { passive: false });
+    main.addEventListener("touchend", onTouchEnd, { passive: true });
+    main.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    return () => {
+      main.removeEventListener("touchstart", onTouchStart);
+      main.removeEventListener("touchmove", onTouchMove);
+      main.removeEventListener("touchend", onTouchEnd);
+      main.removeEventListener("touchcancel", onTouchEnd);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (pathname === "/entry") {
+    return (
+      <>
+        {children}
+        <NavigationLoadingOverlay />
+      </>
+    );
+  }
+
   return (
     <div className="guestShell">
       <a className="skip" href="#content">
@@ -47,23 +285,43 @@ export default function GuestFrame({
             alt="The Ritz-Carlton Yacht Collection"
           />
         </a>
-        {/* <a className="guestAvatar" href="/stats" aria-label="Open my stats">
-          {name
-            .split(" ")
-            .map((part) => part[0])
-            .join("")
-            .slice(0, 2)}
-        </a> */}
       </header>
-      <main id="content">{children}</main>
+      <main id="content" ref={mainRef}>
+        <div className="guestRouteContent">{children}</div>
+        <NavigationLoadingOverlay contained />
+      </main>
       <nav className="bottomNav" aria-label="Guest navigation">
-        {items.map(([key, href, label]) => (
-          <a key={key} href={href} className={active === key ? "active" : ""}>
-            <svg viewBox="0 0 24 24">{icons[key]}</svg>
-            <span>{label}</span>
+        {items.map(([key, href, label]) => {
+          const displayActive = navigating ?? active;
+          return (
+          <a
+            key={key}
+            href={href}
+            data-nav={key}
+            data-loading-manual="true"
+            className={`${displayActive === key ? "active" : ""} ${animating === key ? "animating" : ""} ${navigating === key ? "navigating" : ""}`.trim()}
+            aria-current={displayActive === key ? "page" : undefined}
+            aria-busy={navigating === key || undefined}
+            onClick={(event) => navigate(event, key, href, label)}
+          >
+            <span className="navGlyph" aria-hidden="true">
+              <svg viewBox="0 0 24 24">{icons[key]}</svg>
+            </span>
+            <span className="navLabel">{label}</span>
           </a>
-        ))}
+          );
+        })}
       </nav>
     </div>
   );
+}
+
+export default function GuestFrame({
+  children,
+}: {
+  active: string;
+  name: string;
+  children: ReactNode;
+}) {
+  return <>{children}</>;
 }

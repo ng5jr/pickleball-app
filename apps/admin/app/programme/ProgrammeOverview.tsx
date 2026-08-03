@@ -266,7 +266,7 @@ export default function ProgrammeOverview({
                       Edit
                     </a>
                     <a
-                      href={`/activities/${activity.id}`}
+                      href={`/voyages/${activity.voyageId}/activities/${activity.id}`}
                       aria-label={`Manage ${activity.title}`}
                     >
                       <ArrowIcon />
