@@ -63,7 +63,7 @@ const items = [
   ["programme", "/scheduler", "Play"],
   ["tournaments", "/tournaments", "Tournaments"],
   ["matches", "/matches", "Matches"],
-  ["leaderboard", "/leaderboard", "Leaders"],
+  ["leaderboard", "/leaderboard", "Leaderboard"],
   ["stats", "/stats", "My stats"],
 ] as const;
 function activeFor(pathname: string) {

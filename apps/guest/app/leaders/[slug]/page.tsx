@@ -27,7 +27,7 @@ export default async function LeaderProfilePage({
   return (
     <GuestFrame active="leaderboard" name={session.name}>
       <section className="leaderProfileHero">
-        <a href="/leaderboard"><ArrowIcon direction="back" size={14} /> Leaders</a>
+        <a href="/leaderboard"><ArrowIcon direction="back" size={14} /> Leaderboard</a>
         <div className="leaderProfileIdentity">
           <div>
             <p className="eyebrow">RCYC player profile</p>
@@ -37,9 +37,9 @@ export default async function LeaderProfilePage({
               <span>{profile.ratedMatches ? `${profile.reliability}% rating reliability` : "No rated results yet"}</span>
             </div>
           </div>
-          <div className={`leaderProfileRatingBadge ${profile.ratedMatches ? "rated" : "unrated"}`} aria-label={profile.ratedMatches ? `RCYC DURP ${profile.rating.toFixed(3)}` : "RCYC DURP not rated"}>
+          <div className={`leaderProfileRatingBadge ${profile.ratedMatches ? "rated" : "unrated"}`} aria-label={profile.ratedMatches ? `RCYC DUPR ${profile.rating.toFixed(3)}` : "RCYC DUPR not rated"}>
             <strong>{profile.ratedMatches ? profile.rating.toFixed(3) : "NR"}</strong>
-            <span>RCYC DURP</span>
+            <span>RCYC DUPR</span>
           </div>
         </div>
       </section>
@@ -57,7 +57,7 @@ export default async function LeaderProfilePage({
       </section>
 
       <section className="leaderHistory">
-        <header><p className="eyebrow">Latest competitive results</p><h2>Match history</h2><span>Showing the newest results first. RCYC DURP movement is shown per match.</span></header>
+        <header><p className="eyebrow">Latest competitive results</p><h2>Match history</h2><span>Showing the newest results first. RCYC DUPR movement is shown per match.</span></header>
         <PlayerMatchHistory playerId={profile.id} initialMatches={profile.matches.slice(0, 10)} total={profile.matches.length} />
       </section>
     </GuestFrame>

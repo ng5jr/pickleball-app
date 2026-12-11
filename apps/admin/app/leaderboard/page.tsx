@@ -58,12 +58,12 @@ export default async function LeaderboardPage() {
   return (
     <AdminSectionShell session={session} active="leaderboard">
       <section className={styles.hero}>
-        <p>RCYC DURP</p>
+        <p>RCYC DUPR</p>
         <h1>Leaderboard</h1>
         <span>Ratings are shared across the fleet. Yacht shows the guest’s current voyage assignment.</span>
       </section>
       <section className={styles.table}>
-        <header><span>RANK</span><span>GUEST</span><span>YACHT</span><span>RECORD</span><span>RCYC DURP</span></header>
+        <header><span>RANK</span><span>GUEST</span><span>YACHT</span><span>RECORD</span><span>RCYC DUPR</span></header>
         {rows.map((row, index) => (
           <article key={row.id}>
             <strong>{String(index + 1).padStart(2, "0")}</strong>

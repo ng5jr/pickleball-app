@@ -94,8 +94,8 @@ export default function StatsAnimated({
       <section className="statsHero">
         <p className="eyebrow">My competitive profile</p>
           <div className="statsDurpLabel">
-          <strong>RCYC DURP</strong>
-          <a href="/stats/rcyc-durp" className="statsInfoLink" aria-label="How RCYC DURP scoring works">
+          <strong>RCYC DUPR</strong>
+          <a href="/stats/rcyc-durp" className="statsInfoLink" aria-label="How RCYC DUPR scoring works">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 11v6M12 7.4v.01" />

@@ -143,7 +143,7 @@ export default async function GuestHome() {
           aria-label="View my competitive profile"
         >
           <strong>{data.stats.durpRatedMatches ? data.stats.durpRating.toFixed(3) : "NR"}</strong>
-          <span>RCYC DURP</span>
+          <span>RCYC DUPR</span>
         </a>
       </section>
 

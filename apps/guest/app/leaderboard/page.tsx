@@ -11,12 +11,12 @@ export default async function LeaderboardPage() {
   return (
     <GuestFrame active="leaderboard" name={session.name}>
       <section className="pageIntro compact">
-        <p className="eyebrow">RCYC DURP</p>
+        <p className="eyebrow">RCYC DUPR</p>
         <h1>Leaderboard.</h1>
         <span>Ranked competitive results across the fleet.</span>
       </section>
       <section className="leaderboard">
-        <div className="leaderHead"><span>RANK</span><span>PLAYER</span><span>RCYC DURP</span></div>
+        <div className="leaderHead"><span>RANK</span><span>PLAYER</span><span>RCYC DUPR</span></div>
         {data.leaderboard.map((player, index) => (
           <a
             className="leaderRowLink"

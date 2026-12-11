@@ -13,14 +13,14 @@ export default async function MatchesPage() {
         <h1>
           My <i>matches.</i>
         </h1>
-        <span>Showing the newest results first. RCYC DURP movement is shown per match.</span>
+        <span>Showing the newest results first. RCYC DUPR movement is shown per match.</span>
       </section>
 
       <section className="leaderHistory">
         {/* <header>
           <p className="eyebrow">Results</p>
           <h2>Latest competitive results.</h2>
-          <span>Showing the newest results first. RCYC DURP movement is shown per match.</span>
+          <span>Showing the newest results first. RCYC DUPR movement is shown per match.</span>
         </header> */}
         <PlayerMatchHistory
           playerId={session.shorePaxId}

@@ -31,13 +31,13 @@ export default function GuestDirectory({ guests }: { guests: Guest[] }) {
   return (
     <>
       <section className={styles.hero}>
-        <div><p>Passenger operations</p><h1>Guests</h1><span>Registration, attendance and RCYC DURP profiles.</span></div>
+        <div><p>Passenger operations</p><h1>Guests</h1><span>Registration, attendance and RCYC DUPR profiles.</span></div>
         <strong>{guests.length}<small>ACTIVE PROFILES</small></strong>
       </section>
       <section className={styles.toolbar}>
         <label>Search guests<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, suite or passenger ID" /></label>
       </section>
-      <div className={styles.guestHead}><span>GUEST</span><span>SUITE</span><span>RCYC DURP</span><span>RECORD</span><span>ACTIVE</span></div>
+      <div className={styles.guestHead}><span>GUEST</span><span>SUITE</span><span>RCYC DUPR</span><span>RECORD</span><span>ACTIVE</span></div>
       <section className={styles.directory}>
         {visible.length ? visible.map((guest) => (
           <article key={guest.shorePaxId}>

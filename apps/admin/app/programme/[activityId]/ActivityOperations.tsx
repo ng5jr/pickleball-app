@@ -780,7 +780,7 @@ export default function ActivityOperations({
               </div>
               <div className={styles.info}>
                 Open Play is intentionally non-ranked. Attendance is recorded,
-                but this activity never changes RCYC DURP, standings, or
+                but this activity never changes RCYC DUPR, standings, or
                 tournament statistics.
               </div>
             </section>
@@ -870,7 +870,7 @@ export default function ActivityOperations({
         open={confirmComplete}
         eyebrow="COMPLETE OPEN PLAY"
         title="Complete this activity?"
-        description="Open Play will be marked as completed and attendance will be finalized. This activity is non-rated, so RCYC DURP and match statistics will not change."
+        description="Open Play will be marked as completed and attendance will be finalized. This activity is non-rated, so RCYC DUPR and match statistics will not change."
         confirmLabel="Complete activity"
         loading={busy === "complete"}
         error={error}
@@ -886,7 +886,7 @@ export default function ActivityOperations({
         open={Boolean(walkover)}
         eyebrow="WALKOVER"
         title="Advance this team without a score?"
-        description={`${walkover ? (walkover.winner === "A" ? walkover.match.teamA : walkover.match.teamB).map((id) => names[id] ?? "Guest").join(" & ") : "This team"} will advance. RCYC DURP will not change because no match was played.`}
+        description={`${walkover ? (walkover.winner === "A" ? walkover.match.teamA : walkover.match.teamB).map((id) => names[id] ?? "Guest").join(" & ") : "This team"} will advance. RCYC DUPR will not change because no match was played.`}
         confirmLabel="Confirm walkover"
         loading={Boolean(walkover && busy === walkover.match.id)}
         error={error}
