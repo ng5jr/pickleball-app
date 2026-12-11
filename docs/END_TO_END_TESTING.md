@@ -6,7 +6,7 @@
 - Admin app: `http://localhost:3001`
 - Guest entry: `http://localhost:3000/entry`
 
-Run both applications with `pnpm dev` from the repository root.
+Run both applications with `pnpm dev:all` from the repository root. The root `pnpm dev` command starts only the admin app.
 
 ## Complete test flow
 
@@ -27,8 +27,10 @@ Run both applications with `pnpm dev` from the repository root.
 
 ## Vercel variables
 
-Both applications need `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON`. The JSON value is the complete Firebase service account JSON, stored as a Vercel secret.
+Both applications need `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and Firebase Admin credentials. Provide the complete service account JSON as the `FIREBASE_SERVICE_ACCOUNT_JSON` Vercel secret, or configure Application Default Credentials for the deployment environment.
 
-Guest additionally needs a long random `GUEST_SESSION_SECRET`.
+The admin app also needs `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, and `NEXT_PUBLIC_FIREBASE_APP_ID` for Firebase client sign-in.
+
+Guest additionally needs a long random `GUEST_SESSION_SECRET`. Never use the local development fallback in production.
 
 The `/entry` route is now the only passenger creation and guest-session entry point.
